@@ -1,0 +1,58 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.api.deps import get_current_user
+from app.models.user import User
+from app.schemas.finance import FinanceSimulateRequest, FinanceSimulateResponse
+from app.services.finance_engine import calculate_breakeven_price, calculate_unit_economics
+
+router = APIRouter()
+
+
+@router.post("/simulate", response_model=FinanceSimulateResponse)
+def simulate_finance(
+    body: FinanceSimulateRequest,
+    _current_user: User = Depends(get_current_user),
+) -> FinanceSimulateResponse:
+    """Anlık fiyat senaryosu. Kayıt açmaz, analiz hakkını düşürmez."""
+    try:
+        eco = calculate_unit_economics(
+            body.sale_price,
+            body.purchase_cost,
+            body.vat_rate,
+            body.commission_rate,
+            body.shipping_cost,
+            body.packaging_cost,
+        )
+        plan = calculate_breakeven_price(
+            body.purchase_cost,
+            body.vat_rate,
+            body.commission_rate,
+            body.shipping_cost,
+            body.packaging_cost,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+    return FinanceSimulateResponse(
+        sale_price=eco.sale_price,
+        purchase_cost=eco.purchase_cost,
+        commission_amount=eco.commission_amount,
+        sales_vat=eco.sales_vat,
+        purchase_vat=eco.purchase_vat,
+        shipping_vat=eco.shipping_vat,
+        packaging_vat=eco.packaging_vat,
+        input_vat=eco.input_vat,
+        net_vat=eco.net_vat,
+        shipping_cost=eco.shipping_cost,
+        packaging_cost=eco.packaging_cost,
+        net_profit=eco.net_profit,
+        net_margin_percent=eco.net_margin_percent,
+        profit_status=eco.profit_status,
+        profit_status_label=eco.profit_status_label,
+        breakeven_price=plan.floor.sale_price,
+        breakeven_note=plan.floor.note,
+        recommended_price_15=plan.margin_15.sale_price,
+        recommended_price_15_note=plan.margin_15.note,
+        recommended_price_25=plan.margin_25.sale_price,
+        recommended_price_25_note=plan.margin_25.note,
+    )

@@ -17,4 +17,8 @@
 - **Faz 4 (tamam):** `app/schemas/product.py` → `ProductCreate`, `ProductUpdate`, `ProductResponse`. Negatif tutar ve 0–100 dışı KDV/komisyon Pydantic ile reddedilir.
 - `app/api/routes/products.py` → `create_product`, `list_products`, `get_product`, `update_product`, `delete_product`. Sorgu `Product.user_id == current_user.id`; yabancı veya yok kayıt 404.
 - `main.py` `/api/products` yönlendiricisini bağlar. Aynı kullanıcı+pazaryeri+stok kodu 409. Boş stok kodu `NULL`. PUT yalnız gönderilen alanları yazar.
-- Sıradaki: Faz 5 — kullanıcı onayı bekleniyor.
+- **Faz 5 (tamam):** `app/services/finance_engine.py` → `calculate_unit_economics(...)`, `calculate_breakeven_price(...)`, `classify_profit(...)`. KDV dahil mahsup; komisyon = satış × oran / 100. Durum: `LOSS` / `CRITICAL_MARGIN` (< %10) / `HEALTHY`.
+- `app/schemas/finance.py` → `FinanceSimulateRequest`, `FinanceSimulateResponse`. `app/api/routes/finance.py` → `simulate_finance`. `POST /api/finance/simulate` oturum ister, kayıt yazmaz, kota düşürmez.
+- Taban fiyat ile %15 / %25 hedefleri, kuruşa yuvarlanmış motor yeniden sağlanana kadar en düşük satış fiyatıdır. İmkânsız hedef `null` + Türkçe not.
+- `main.py` `/api/finance` yönlendiricisini bağlar. Yapay zekâ çağrısı yok.
+- Sıradaki: Faz 6 — kullanıcı onayı bekleniyor.

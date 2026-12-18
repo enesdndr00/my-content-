@@ -19,7 +19,7 @@ LLM kullanmadan, kesin matematiksel formüllerle pazaryeri komisyonu, KDV mahsup
 4. Canlı arayüz simülatörü için `POST /api/finance/simulate` endpoint'ini aç (veritabanına kaydetmeden anlık fiyat değişimlerini hesaplar).
 
 ## ✅ Kabul Kriterleri
-- [ ] Hiçbir yapay zekâ çağrısı yapılmadan kuruşu kuruşuna doğru kâr, KDV, komisyon ve taban fiyat hesaplanıyor.
-- [ ] Net kâr marjı %10'un altına düştüğünde `CRITICAL_MARGIN` bayrağı otomatik dönüyor.
-- [ ] `/api/finance/simulate` endpoint'i anlık fiyat senaryolarını milisaniyeler içinde hesaplıyor.
-- [ ] `docs/PROGRESS.md` güncellendi.
+- [x] Hiçbir yapay zekâ çağrısı yapılmadan kuruşu kuruşuna doğru kâr, KDV, komisyon ve taban fiyat hesaplanıyor.
+- [x] Net kâr marjı %10'un altına düştüğünde `CRITICAL_MARGIN` bayrağı otomatik dönüyor.
+- [x] `/api/finance/simulate` endpoint'i anlık fiyat senaryolarını milisaniyeler içinde hesaplıyor.
+- [x] `docs/PROGRESS.md` güncellendi.
