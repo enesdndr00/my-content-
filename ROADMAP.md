@@ -20,10 +20,10 @@
 4. **Güvenlik ve B2B Veri İzolasyonu:** Tüm API anahtarları `.env` üzerinden yönetilir; her KOBİ yalnızca kendi verilerine erişebilir.
 
 ## 📋 Genel İlerleme Listesi
-- [ ] **Faz 1:** Proje İskeleti, Bağımlılıklar, `.cursorrules`, `PROGRESS.md` ve `baslat.bat` Kurulumu
-- [ ] **Faz 2:** Veritabanı Mimarisi ve SQLAlchemy Modelleri (SQLite / PostgreSQL Uyumlu)
-- [ ] **Faz 3:** KOBİ Kimlik Doğrulama (JWT Auth) ve B2B SaaS Paket Kotası Altyapısı
-- [ ] **Faz 4:** KOBİ Ürün Kataloğu ve Maliyet Yönetimi CRUD API'leri
+- [x] **Faz 1:** Proje İskeleti, Bağımlılıklar, `.cursorrules`, `PROGRESS.md` ve `baslat.bat` Kurulumu
+- [x] **Faz 2:** Veritabanı Mimarisi ve SQLAlchemy Modelleri (SQLite / PostgreSQL Uyumlu)
+- [x] **Faz 3:** KOBİ Kimlik Doğrulama (JWT Auth) ve B2B SaaS Paket Kotası Altyapısı
+- [x] **Faz 4:** KOBİ Ürün Kataloğu ve Maliyet Yönetimi CRUD API'leri
 - [ ] **Faz 5:** Saf Python Finansal Motor (KDV, Komisyon, Kargo Baremi, Taban Fiyat & Kritik Marj Rozeti)
 - [ ] **Faz 6:** Rakip Veri Girişi ve Token-Tasarruflu Yorum Ön-Filtreleme Katmanı
 - [ ] **Faz 7:** Gemini API Entegrasyonu — Anlamsal (Semantik) Rakip Ürün Eşleştirme

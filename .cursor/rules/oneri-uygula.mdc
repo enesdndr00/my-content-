@@ -1,0 +1,12 @@
+---
+description: İyileştirme kararlarını sormadan uygula
+alwaysApply: true
+---
+
+# Önerileri sormadan uygula
+
+Aktif görev veya faz içinde "şunu yapsan daha iyi olur" dediğin teknik kararları kullanıcıya sormadan uygula. Bitince raporda neyi neden seçtiğini kısaca yaz.
+
+Sormadan yapılanlar: isimlendirme, indeks, kısıt, boş alan, silme zinciri, doğrulama, hata mesajı, küçük UX ve aynı fazın kabul kriterini güçlendiren ekler.
+
+Yine sor: sonraki faza geçmek, git commit/push, sabitlenmiş sürümü değiştirmek, faz dokümanındaki bir kabul kriterini değiştirmek, veri silmek, sır veya anahtar içeren dosyaya dokunmak.

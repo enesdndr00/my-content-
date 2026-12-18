@@ -22,3 +22,7 @@
 - **Sıfır Jargon Kuralı:** Arayüzde KOBİ esnafını yoracak teknik terimler (ABSA, LLM, token, JSON, embedding vb.) yerine ticari ve anlaşılır ifadeler kullan ("Müşteri Şikâyet Analizi", "Zarar Etmeme Sınırı", "Kritik Marj Uyarısı").
 - Tüm API isteklerinde yükleme durumu (loading spinner / skeleton), başarı bildirimi ve anlaşılır Türkçe hata mesajları göster.
 - Tailwind CSS v3.4.16 ile kurumsal B2B SaaS estetiği (yüksek kontrast, okunabilir tipografi, mobil/masaüstü uyumlu grid, kâr/zarar ve tehlike bölgesi için net yeşil/kırmızı rozetler) uygula.
+
+## 5. Karar Verme
+- Aktif görev veya faz içinde daha iyi olacağını düşündüğün teknik kararları (isimlendirme, indeks, kısıt, doğrulama, hata mesajı, küçük UX, kabul kriterini güçlendiren ekler) kullanıcıya sormadan uygula; bitince raporda neyi neden seçtiğini kısaca yaz.
+- Yine sor: sonraki faza geçmek, git commit/push, sabitlenmiş sürümü değiştirmek, faz dokümanındaki bir kabul kriterini değiştirmek, veri silmek, sır veya anahtar içeren dosyaya dokunmak.
