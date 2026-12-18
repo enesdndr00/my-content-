@@ -1,7 +1,9 @@
 """Kâr motoru. Yapay zekâ çağırmaz.
 
-Pazaryeri satış fiyatı ve giderler KDV dahildir. Komisyon, satış fiyatının
-yüzdesidir. Ödenecek KDV = satış KDV'si − (alış + kargo + paketleme) KDV'si.
+Satış fiyatı ve alış maliyeti KDV dahildir; ürün KDV oranı ikisine uygulanır.
+Kargo ve paketleme hizmet faturasıdır, KDV'si %20'dir. Komisyon oranı KDV hariç
+tutardır; fatura KDV'si ayrıca gösterilir, indirilecek KDV'ye girer ve net kâra
+ikinci kez yüklenmez.
 """
 
 from dataclasses import dataclass
@@ -17,6 +19,7 @@ _MAX_CENTS = 999_999_999_999
 CRITICAL_MARGIN_LIMIT = Decimal("10.00")
 TARGET_MARGIN_15 = Decimal("15.00")
 TARGET_MARGIN_25 = Decimal("25.00")
+SERVICE_VAT_RATE = Decimal("20.00")
 
 _NOTE_IMPOSSIBLE = "Komisyon ve KDV payı bu kâr oranına ulaşmayı imkânsız kılıyor."
 _NOTE_ANY_PRICE = (
@@ -45,6 +48,8 @@ class UnitEconomics:
     sale_price: Decimal
     purchase_cost: Decimal
     commission_amount: Decimal
+    commission_vat: Decimal
+    commission_total: Decimal
     sales_vat: Decimal
     purchase_vat: Decimal
     shipping_vat: Decimal
@@ -145,12 +150,25 @@ def _commission(sale_price: Decimal, commission_rate: Decimal) -> Decimal:
     return _q(sale_price * commission_rate / _HUNDRED)
 
 
-def _slope(vat_rate: Decimal, commission_rate: Decimal) -> tuple[Decimal, Decimal]:
-    """Satış fiyatının kâra katkısı ve giderlerin KDV hariç çarpanı."""
-    vat_ratio = vat_rate / _HUNDRED
-    commission_ratio = commission_rate / _HUNDRED
-    vat_share = Decimal(0) if vat_ratio == 0 else vat_ratio / (_ONE + vat_ratio)
-    return _ONE - commission_ratio - vat_share, _ONE - vat_share
+def _vat_share(vat_rate: Decimal) -> Decimal:
+    if vat_rate == 0:
+        return Decimal(0)
+    ratio = vat_rate / _HUNDRED
+    return ratio / (_ONE + ratio)
+
+
+def _profit_line(costs: _Costs) -> tuple[Decimal, Decimal]:
+    """Satış fiyatının kâra katkısı ve KDV hariç sabit gider yükü."""
+    product_share = _vat_share(costs.vat_rate)
+    service_share = _vat_share(SERVICE_VAT_RATE)
+    commission_ratio = costs.commission_rate / _HUNDRED
+    slope = _ONE - commission_ratio - product_share
+    fixed = (
+        costs.purchase_cost * (_ONE - product_share)
+        + costs.shipping_cost * (_ONE - service_share)
+        + costs.packaging_cost * (_ONE - service_share)
+    )
+    return slope, fixed
 
 
 def classify_profit(net_profit: Decimal, net_margin_percent: Decimal) -> ProfitStatus:
@@ -175,16 +193,18 @@ def calculate_unit_economics(
     costs = _costs(purchase_cost, vat_rate, commission_rate, shipping_cost, packaging_cost)
 
     commission_amount = _commission(price, costs.commission_rate)
+    commission_vat = _q(commission_amount * SERVICE_VAT_RATE / _HUNDRED)
+    commission_total = _q(commission_amount + commission_vat)
     sales_vat = _included_vat(price, costs.vat_rate)
     purchase_vat = _included_vat(costs.purchase_cost, costs.vat_rate)
-    shipping_vat = _included_vat(costs.shipping_cost, costs.vat_rate)
-    packaging_vat = _included_vat(costs.packaging_cost, costs.vat_rate)
-    input_vat = _q(purchase_vat + shipping_vat + packaging_vat)
+    shipping_vat = _included_vat(costs.shipping_cost, SERVICE_VAT_RATE)
+    packaging_vat = _included_vat(costs.packaging_cost, SERVICE_VAT_RATE)
+    input_vat = _q(purchase_vat + shipping_vat + packaging_vat + commission_vat)
     net_vat = _q(sales_vat - input_vat)
     net_profit = _q(
         price
         - costs.purchase_cost
-        - commission_amount
+        - commission_total
         - net_vat
         - costs.shipping_cost
         - costs.packaging_cost
@@ -195,6 +215,8 @@ def calculate_unit_economics(
         sale_price=price,
         purchase_cost=costs.purchase_cost,
         commission_amount=commission_amount,
+        commission_vat=commission_vat,
+        commission_total=commission_total,
         sales_vat=sales_vat,
         purchase_vat=purchase_vat,
         shipping_vat=shipping_vat,
@@ -282,7 +304,7 @@ def _lowest_price(exact: Decimal, target_margin: Decimal, costs: _Costs) -> Deci
 
 
 def _target_price(costs: _Costs, target_margin: Decimal) -> MarginTarget:
-    slope, cost_factor = _slope(costs.vat_rate, costs.commission_rate)
+    slope, fixed = _profit_line(costs)
     margin_ratio = target_margin / _HUNDRED
     denominator = slope - margin_ratio
 
@@ -298,7 +320,7 @@ def _target_price(costs: _Costs, target_margin: Decimal) -> MarginTarget:
     if denominator <= 0:
         return MarginTarget(target_margin, None, _NOTE_IMPOSSIBLE)
 
-    exact = costs.total * cost_factor / denominator
+    exact = fixed / denominator
     price = _lowest_price(exact, target_margin, costs)
     if price is None:
         return MarginTarget(target_margin, None, _NOTE_TOO_HIGH)

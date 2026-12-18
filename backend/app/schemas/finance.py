@@ -58,6 +58,8 @@ class FinanceSimulateResponse(BaseModel):
     sale_price: Decimal = Field(max_digits=12, decimal_places=2)
     purchase_cost: Decimal = Field(max_digits=12, decimal_places=2)
     commission_amount: Decimal = Field(max_digits=12, decimal_places=2)
+    commission_vat: Decimal = Field(max_digits=12, decimal_places=2)
+    commission_total: Decimal = Field(max_digits=12, decimal_places=2)
     sales_vat: Decimal = Field(max_digits=12, decimal_places=2)
     purchase_vat: Decimal = Field(max_digits=12, decimal_places=2)
     shipping_vat: Decimal = Field(max_digits=12, decimal_places=2)

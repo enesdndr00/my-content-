@@ -37,6 +37,8 @@ def simulate_finance(
         sale_price=eco.sale_price,
         purchase_cost=eco.purchase_cost,
         commission_amount=eco.commission_amount,
+        commission_vat=eco.commission_vat,
+        commission_total=eco.commission_total,
         sales_vat=eco.sales_vat,
         purchase_vat=eco.purchase_vat,
         shipping_vat=eco.shipping_vat,
