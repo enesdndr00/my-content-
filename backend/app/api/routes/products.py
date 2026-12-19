@@ -1,19 +1,39 @@
+from decimal import Decimal
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
+from app.models.competitor import CompetitorProduct
 from app.models.product import Product
 from app.models.user import User
-from app.schemas.product import ProductCreate, ProductResponse, ProductUpdate
+from app.schemas.product import (
+    ProductCreate,
+    ProductFinanceSnapshot,
+    ProductResponse,
+    ProductUpdate,
+)
+from app.services.finance_engine import calculate_breakeven_price, calculate_unit_economics
 
 router = APIRouter()
 
 _NOT_FOUND = "Ürün bulunamadı."
 _DUPLICATE_SKU = "Bu pazaryerinde aynı stok koduna sahip bir ürününüz zaten kayıtlı."
 _EMPTY_UPDATE = "Güncellenecek en az bir alan göndermelisiniz."
+_NULLABLE_FIELDS = frozenset({"sku", "category"})
+_FIELD_LABELS = {
+    "name": "Ürün adı",
+    "marketplace": "Pazaryeri",
+    "purchase_cost": "Alış maliyeti",
+    "current_price": "Satış fiyatı",
+    "vat_rate": "KDV oranı",
+    "commission_rate": "Komisyon oranı",
+    "shipping_cost": "Kargo maliyeti",
+    "packaging_cost": "Paketleme maliyeti",
+}
 
 
 def _owned_product(db: Session, user_id: int, product_id: int) -> Product:
@@ -35,29 +55,85 @@ def _commit_product(db: Session, product: Product) -> Product:
     return product
 
 
+def _finance_snapshot(product: Product) -> ProductFinanceSnapshot | None:
+    if product.current_price is None or product.current_price <= 0:
+        return None
+    shipping = product.shipping_cost or Decimal("0")
+    packaging = product.packaging_cost or Decimal("0")
+    try:
+        eco = calculate_unit_economics(
+            product.current_price,
+            product.purchase_cost,
+            product.vat_rate,
+            product.commission_rate,
+            shipping,
+            packaging,
+        )
+        plan = calculate_breakeven_price(
+            product.purchase_cost, product.vat_rate, product.commission_rate, shipping, packaging
+        )
+    except ValueError:
+        return None
+    return ProductFinanceSnapshot(
+        net_profit=eco.net_profit,
+        net_margin_percent=eco.net_margin_percent,
+        profit_status=eco.profit_status,
+        profit_status_label=eco.profit_status_label,
+        breakeven_price=plan.floor.sale_price,
+    )
+
+
+def _competitor_counts(db: Session, user_id: int, product_ids: list[int]) -> dict[int, int]:
+    if not product_ids:
+        return {}
+    rows = db.execute(
+        select(CompetitorProduct.product_id, func.count(CompetitorProduct.id))
+        .where(
+            CompetitorProduct.user_id == user_id,
+            CompetitorProduct.product_id.in_(product_ids),
+        )
+        .group_by(CompetitorProduct.product_id)
+    ).all()
+    return {product_id: count for product_id, count in rows}
+
+
+def _to_response(product: Product, competitor_count: int) -> ProductResponse:
+    base = ProductResponse.model_validate(product)
+    return base.model_copy(
+        update={"finance": _finance_snapshot(product), "competitor_count": competitor_count}
+    )
+
+
+def _single_response(db: Session, user_id: int, product: Product) -> ProductResponse:
+    counts = _competitor_counts(db, user_id, [product.id])
+    return _to_response(product, counts.get(product.id, 0))
+
+
 @router.post("", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
 def create_product(
     body: ProductCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> Product:
+) -> ProductResponse:
     product = Product(user_id=current_user.id, **body.model_dump())
     db.add(product)
-    return _commit_product(db, product)
+    return _to_response(_commit_product(db, product), 0)
 
 
 @router.get("", response_model=list[ProductResponse])
 def list_products(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> list[Product]:
-    return list(
+) -> list[ProductResponse]:
+    products = list(
         db.scalars(
             select(Product)
             .where(Product.user_id == current_user.id)
             .order_by(Product.id.desc())
         ).all()
     )
+    counts = _competitor_counts(db, current_user.id, [product.id for product in products])
+    return [_to_response(product, counts.get(product.id, 0)) for product in products]
 
 
 @router.get("/{product_id}", response_model=ProductResponse)
@@ -65,8 +141,9 @@ def get_product(
     product_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> Product:
-    return _owned_product(db, current_user.id, product_id)
+) -> ProductResponse:
+    product = _owned_product(db, current_user.id, product_id)
+    return _single_response(db, current_user.id, product)
 
 
 @router.put("/{product_id}", response_model=ProductResponse)
@@ -75,7 +152,7 @@ def update_product(
     body: ProductUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> Product:
+) -> ProductResponse:
     product = _owned_product(db, current_user.id, product_id)
     changes = body.model_dump(exclude_unset=True)
     if not changes:
@@ -84,8 +161,14 @@ def update_product(
             detail=_EMPTY_UPDATE,
         )
     for key, value in changes.items():
+        if value is None and key not in _NULLABLE_FIELDS:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"{_FIELD_LABELS.get(key, key)} boş bırakılamaz.",
+            )
+    for key, value in changes.items():
         setattr(product, key, value)
-    return _commit_product(db, product)
+    return _single_response(db, current_user.id, _commit_product(db, product))
 
 
 @router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)

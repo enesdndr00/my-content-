@@ -7,14 +7,19 @@ ikinci kez yüklenmez.
 """
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from enum import Enum
 
 _CENT = Decimal("0.01")
 _HUNDRED = Decimal("100")
 _ONE = Decimal("1")
 _MONEY_MAX = Decimal("9999999999.99")
-_MAX_CENTS = 999_999_999_999
+# Net kârdaki beş yuvarlanan kalem (komisyon, satış/alış/kargo/paketleme KDV'si) toplamda
+# en fazla 2,5 kuruş sapar; doğrusal kâr bu payın üstündeyse hedef her fiyatta tutar.
+_ROUNDING_SLACK = Decimal("0.05")
+# Hedef, ulaşılabilir en yüksek marja çok yakınsa güvenli fiyattan inilecek yol uzar;
+# tarama sınırında kalan fiyat yine güvenlidir, yalnızca en düşük olmayabilir.
+_MAX_SCAN_STEPS = 5_000
 
 CRITICAL_MARGIN_LIMIT = Decimal("10.00")
 TARGET_MARGIN_15 = Decimal("15.00")
@@ -232,14 +237,6 @@ def calculate_unit_economics(
     )
 
 
-def _to_cents(amount: Decimal) -> int:
-    return int(_q(amount) * 100)
-
-
-def _from_cents(cents: int) -> Decimal:
-    return _q(Decimal(cents) / _HUNDRED)
-
-
 def _meets(price: Decimal, target_margin: Decimal, costs: _Costs) -> bool:
     eco = calculate_unit_economics(
         price,
@@ -254,48 +251,25 @@ def _meets(price: Decimal, target_margin: Decimal, costs: _Costs) -> bool:
     return eco.net_margin_percent >= target_margin
 
 
-def _lowest_price(exact: Decimal, target_margin: Decimal, costs: _Costs) -> Decimal | None:
+def _lowest_price(
+    exact: Decimal, denominator: Decimal, target_margin: Decimal, costs: _Costs
+) -> Decimal | None:
+    """Kendisi ve üzerindeki her kuruşta hedefi sağlayan en düşük fiyat.
+
+    Kuruş yuvarlaması net kârı fiyatla tekdüze artırmaz; eşiğin hemen üstünde hedefi
+    kaçıran tekil fiyatlar olabilir. Bu yüzden kesin güvenli bir fiyattan aşağı inilir
+    ve hedefi kaçıran ilk kuruşta durulur.
+    """
     if exact > _MONEY_MAX:
         return None
-    guess = _q(exact)
-    if guess < _CENT:
-        guess = _CENT
-    if guess > _MONEY_MAX:
-        return None
-
-    if _meets(guess, target_margin, costs):
-        lo = 1
-        hi = _to_cents(guess)
-    else:
-        span = _CENT
-        hi_price = guess
-        found = False
-        for _ in range(48):
-            hi_price = _q(min(_MONEY_MAX, guess + span))
-            if _meets(hi_price, target_margin, costs):
-                found = True
-                break
-            if hi_price >= _MONEY_MAX:
-                return None
-            span *= 2
-        if not found:
+    safe = exact + _ROUNDING_SLACK / denominator
+    if safe >= _MONEY_MAX:
+        price = _MONEY_MAX
+        if not _meets(price, target_margin, costs):
             return None
-        lo = _to_cents(guess) + 1
-        hi = _to_cents(hi_price)
-
-    best = hi
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        if _meets(_from_cents(mid), target_margin, costs):
-            best = mid
-            hi = mid - 1
-        else:
-            lo = mid + 1
-    if best < 1 or best > _MAX_CENTS:
-        return None
-    price = _from_cents(best)
-    # Kuruş yuvarlaması kârı bir-iki adım oynatabilir; taban, koşulu sağlayan en düşük fiyattır.
-    for _ in range(500):
+    else:
+        price = max(_CENT, safe.quantize(_CENT, rounding=ROUND_CEILING))
+    for _ in range(_MAX_SCAN_STEPS):
         lower = price - _CENT
         if lower < _CENT or not _meets(lower, target_margin, costs):
             break
@@ -321,10 +295,79 @@ def _target_price(costs: _Costs, target_margin: Decimal) -> MarginTarget:
         return MarginTarget(target_margin, None, _NOTE_IMPOSSIBLE)
 
     exact = fixed / denominator
-    price = _lowest_price(exact, target_margin, costs)
+    price = _lowest_price(exact, denominator, target_margin, costs)
     if price is None:
         return MarginTarget(target_margin, None, _NOTE_TOO_HIGH)
     return MarginTarget(target_margin, price, None)
+
+
+def calculate_unit_price(price: Decimal, quantity: Decimal, per: Decimal = _ONE) -> Decimal:
+    """`per` birim miktar başına fiyat (ör. 1000 ml için litre fiyatı)."""
+    amount = _money(price, "Fiyat")
+    qty = _decimal(quantity, "Miktar")
+    unit = _decimal(per, "Birim")
+    if qty <= 0 or unit <= 0:
+        raise ValueError("Miktar 0'dan büyük olmalıdır.")
+    return _q(amount * unit / qty)
+
+
+def percent_difference(base: Decimal, other: Decimal) -> Decimal:
+    """`other` değerinin `base` değerine göre yüzde farkı; pozitifse `other` daha pahalı."""
+    reference = _decimal(base, "Karşılaştırma değeri")
+    value = _decimal(other, "Değer")
+    if reference <= 0:
+        raise ValueError("Karşılaştırma değeri 0'dan büyük olmalıdır.")
+    return _q((value - reference) * _HUNDRED / reference)
+
+
+def share_percent(part: int, whole: int) -> Decimal:
+    """`part` adedinin `whole` içindeki yüzde payı, tek ondalık; `whole` 0 ise 0.0."""
+    for value, label in ((part, "Parça"), (whole, "Toplam")):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"{label} negatif olmayan tam sayı olmalıdır.")
+    if part > whole:
+        raise ValueError("Parça toplamdan büyük olamaz.")
+    if whole == 0:
+        return Decimal("0.0")
+    return (Decimal(part) * _HUNDRED / Decimal(whole)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+
+def average_amount(values: list[Decimal]) -> Decimal:
+    """Tutarların kuruşa yuvarlanmış ortalaması."""
+    amounts = [_money(value, "Tutar") for value in values]
+    if not amounts:
+        raise ValueError("Ortalama için en az bir tutar gerekir.")
+    return _q(sum(amounts, Decimal(0)) / Decimal(len(amounts)))
+
+
+def apply_discount(price: Decimal, percent: Decimal) -> Decimal:
+    """`price` üzerine `percent` yüzde indirim uygulanmış fiyat."""
+    amount = _money(price, "Fiyat")
+    rate = _rate(percent, "İndirim oranı")
+    return _q(amount * (_HUNDRED - rate) / _HUNDRED)
+
+
+def max_safe_discount_percent(current_price: Decimal, min_price: Decimal) -> Decimal:
+    """`min_price` altına inmeden verilebilecek en yüksek tam sayı indirim yüzdesi."""
+    price = _money(current_price, "Satış fiyatı")
+    limit = _money(min_price, "Alt fiyat sınırı")
+    if price <= 0 or limit >= price:
+        return Decimal("0")
+    return ((price - limit) * _HUNDRED / price).to_integral_value(rounding=ROUND_FLOOR)
+
+
+def calculate_target_price(
+    purchase_cost: Decimal,
+    vat_rate: Decimal,
+    commission_rate: Decimal,
+    shipping_cost: Decimal = Decimal("0"),
+    packaging_cost: Decimal = Decimal("0"),
+    *,
+    target_margin: Decimal,
+) -> MarginTarget:
+    """Net kâr marjı `target_margin` yüzdesine ulaşan en düşük satış fiyatı."""
+    costs = _costs(purchase_cost, vat_rate, commission_rate, shipping_cost, packaging_cost)
+    return _target_price(costs, _rate(target_margin, "Hedef kâr oranı"))
 
 
 def calculate_breakeven_price(

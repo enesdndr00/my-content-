@@ -3,7 +3,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.api.deps import get_current_user
 from app.models.user import User
 from app.schemas.finance import FinanceSimulateRequest, FinanceSimulateResponse
-from app.services.finance_engine import calculate_breakeven_price, calculate_unit_economics
+from app.services.finance_engine import (
+    CRITICAL_MARGIN_LIMIT,
+    calculate_breakeven_price,
+    calculate_target_price,
+    calculate_unit_economics,
+)
 
 router = APIRouter()
 
@@ -30,6 +35,14 @@ def simulate_finance(
             body.shipping_cost,
             body.packaging_cost,
         )
+        critical = calculate_target_price(
+            body.purchase_cost,
+            body.vat_rate,
+            body.commission_rate,
+            body.shipping_cost,
+            body.packaging_cost,
+            target_margin=CRITICAL_MARGIN_LIMIT,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
@@ -53,6 +66,8 @@ def simulate_finance(
         profit_status_label=eco.profit_status_label,
         breakeven_price=plan.floor.sale_price,
         breakeven_note=plan.floor.note,
+        critical_margin_price=critical.sale_price,
+        critical_margin_note=critical.note,
         recommended_price_15=plan.margin_15.sale_price,
         recommended_price_15_note=plan.margin_15.note,
         recommended_price_25=plan.margin_25.sale_price,

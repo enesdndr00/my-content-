@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, quota_snapshot, sync_quota_period
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import (
@@ -13,7 +13,8 @@ from app.core.security import (
     verify_password,
 )
 from app.models.user import User
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserPublic
+from app.schemas.analysis import QuotaStatus
+from app.schemas.auth import LoginRequest, MeResponse, RegisterRequest, TokenResponse, UserPublic
 
 router = APIRouter()
 
@@ -73,6 +74,13 @@ def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     return _token_response(user)
 
 
-@router.get("/me", response_model=UserPublic)
-def me(current_user: User = Depends(get_current_user)) -> User:
-    return current_user
+@router.get("/me", response_model=MeResponse)
+def me(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> MeResponse:
+    sync_quota_period(db, current_user)
+    return MeResponse(
+        **UserPublic.model_validate(current_user).model_dump(),
+        quota=QuotaStatus(**quota_snapshot(current_user)),
+    )

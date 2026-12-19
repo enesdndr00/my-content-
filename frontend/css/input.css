@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* Yapışkan üst bar ve kaydetme çubuğu odaklanan alanı örtmesin. */
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 5.5rem;
+  }
+  body {
+    @apply bg-slate-100 font-sans text-slate-900 antialiased;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-navy-500 ring-offset-2;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-navy-800 text-white hover:bg-navy-700 active:bg-navy-900;
+  }
+  .btn-secondary {
+    @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-50;
+  }
+  .btn-profit {
+    @apply btn bg-profit-600 text-white hover:bg-profit-700;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-slate-800;
+  }
+  .field-input {
+    @apply block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-[15px] text-slate-900
+      placeholder:text-slate-400 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-200;
+  }
+  .field-input[aria-invalid="true"] {
+    @apply border-coral-500 focus:border-coral-500 focus:ring-coral-100;
+  }
+  .field-error {
+    @apply mt-1.5 text-sm font-medium text-coral-700;
+  }
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-card;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .badge-profit {
+    @apply badge bg-profit-100 text-profit-800 ring-1 ring-inset ring-profit-200;
+  }
+  .badge-danger {
+    @apply badge bg-coral-100 text-coral-800 ring-1 ring-inset ring-coral-200;
+  }
+  .badge-warning {
+    @apply badge bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200;
+  }
+  .badge-neutral {
+    @apply badge bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200;
+  }
+  .nav-link {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-navy-100 transition
+      hover:bg-navy-800 hover:text-white;
+  }
+  .nav-link[aria-current="page"] {
+    @apply bg-white/10 text-white shadow-inner ring-1 ring-inset ring-white/10;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-md bg-slate-200;
+  }
+  .spinner {
+    @apply inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent;
+  }
+  .chip-radio {
+    @apply cursor-pointer;
+  }
+  .chip-radio > span {
+    @apply inline-flex min-w-[3.5rem] items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm
+      font-semibold text-slate-700 transition hover:border-navy-400;
+  }
+  .chip-radio > input:checked + span {
+    @apply border-navy-800 bg-navy-800 text-white;
+  }
+  .chip-radio > input:focus-visible + span {
+    @apply ring-2 ring-navy-500 ring-offset-2;
+  }
+  .price-range {
+    @apply h-2.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .price-range::-webkit-slider-thumb {
+    @apply h-6 w-6 appearance-none rounded-full border-[3px] border-white bg-navy-800 shadow-md transition-transform;
+  }
+  .price-range:active::-webkit-slider-thumb {
+    @apply scale-110;
+  }
+  .price-range::-moz-range-thumb {
+    @apply h-5 w-5 rounded-full border-[3px] border-white bg-navy-800 shadow-md;
+  }
+  .price-range::-moz-range-track {
+    @apply h-2.5 rounded-full bg-transparent;
+  }
+  .stale {
+    @apply opacity-50 transition-opacity;
+  }
+}

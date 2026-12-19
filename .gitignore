@@ -10,3 +10,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 *.db
+
+# Tailwind derleyicisi (tailwind-derle.bat indirir)
+tools/

@@ -68,12 +68,15 @@ class FinanceSimulateResponse(BaseModel):
     net_vat: Decimal = Field(max_digits=12, decimal_places=2)
     shipping_cost: Decimal = Field(max_digits=12, decimal_places=2)
     packaging_cost: Decimal = Field(max_digits=12, decimal_places=2)
-    net_profit: Decimal = Field(max_digits=12, decimal_places=2)
-    net_margin_percent: Decimal = Field(max_digits=7, decimal_places=2)
+    net_profit: Decimal = Field(max_digits=14, decimal_places=2)
+    net_margin_percent: Decimal = Field(max_digits=18, decimal_places=2)
     profit_status: ProfitStatus
     profit_status_label: str
     breakeven_price: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
     breakeven_note: str | None = None
+    # Net kâr marjının %10'a ulaştığı en düşük fiyat; altı Kritik Marj bölgesidir.
+    critical_margin_price: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
+    critical_margin_note: str | None = None
     recommended_price_15: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
     recommended_price_15_note: str | None = None
     recommended_price_25: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)

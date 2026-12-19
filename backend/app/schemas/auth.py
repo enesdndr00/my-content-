@@ -3,6 +3,7 @@ import re
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.user import PlanType
+from app.schemas.analysis import QuotaStatus
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -70,6 +71,10 @@ class UserPublic(BaseModel):
     company_name: str
     plan_type: PlanType
     monthly_analysis_count: int
+
+
+class MeResponse(UserPublic):
+    quota: QuotaStatus
 
 
 class TokenResponse(BaseModel):

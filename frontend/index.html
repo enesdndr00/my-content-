@@ -3,12 +3,443 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="description" content="FiyatRadar AI — pazaryeri satıcıları için kârlılık ve rakip takibi.">
   <title>FiyatRadar AI</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/layout.js"></script>
+  <script type="module" src="/js/dashboard.js"></script>
+  <script type="module" src="/js/products.js"></script>
+  <script type="module" src="/js/analysis_view.js"></script>
 </head>
-<body>
-  <main>
-    <h1>FiyatRadar AI</h1>
-    <p>Proje iskeleti hazır. Satıcı paneli sonraki adımda açılacak.</p>
-  </main>
+<body data-page="app" class="min-h-screen">
+  <a href="#main" class="sr-only z-50 rounded-lg bg-white px-4 py-2 font-semibold text-navy-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">İçeriğe geç</a>
+
+  <div id="app" class="invisible">
+    <div id="sidebar-overlay" class="fixed inset-0 z-30 bg-navy-950/60 backdrop-blur-sm lg:hidden" hidden></div>
+
+    <!-- Yan menü -->
+    <aside id="sidebar" data-open="false" aria-label="Ana menü" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col bg-navy-900 transition-transform duration-200 ease-out lg:translate-x-0">
+      <div class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
+        <span class="grid h-9 w-9 place-items-center rounded-lg bg-profit-500 text-base font-black text-navy-950" aria-hidden="true">₺</span>
+        <span class="text-lg font-bold tracking-tight text-white">FiyatRadar <span class="text-profit-500">AI</span></span>
+      </div>
+
+      <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-5">
+        <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-navy-300">Panel</p>
+        <a href="#genel-bakis" data-nav="genel-bakis" class="nav-link">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75h6.5v6.5h-6.5zM13.75 3.75h6.5v6.5h-6.5zM3.75 13.75h6.5v6.5h-6.5zM13.75 13.75h6.5v6.5h-6.5z"/></svg>
+          Genel Bakış
+        </a>
+        <a href="#urunler" data-nav="urunler" class="nav-link">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5 12 3 3.75 7.5m16.5 0L12 12m8.25-4.5v9L12 21m0-9L3.75 7.5M12 12v9m-8.25-13.5v9L12 21"/></svg>
+          Ürünlerim &amp; Kâr Simülatörü
+        </a>
+        <a href="#rakip-analizi" data-nav="rakip-analizi" class="nav-link">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.5 8.25 8.25l4.5 4.5L21 4.5M21 4.5h-5.25M21 4.5v5.25M3.75 20.25h16.5"/></svg>
+          Rakip &amp; Yorum Analizi
+        </a>
+        <a href="#gecmis-raporlar" data-nav="gecmis-raporlar" class="nav-link">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l3.75 2.25M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+          Geçmiş Raporlar
+        </a>
+      </nav>
+
+      <div class="border-t border-white/10 p-4">
+        <button type="button" id="plan-card-button" class="w-full rounded-xl bg-navy-800 p-4 text-left ring-1 ring-inset ring-white/10 transition hover:bg-navy-700" aria-label="Paket ve analiz hakkı ayrıntıları">
+          <div id="plan-card"></div>
+        </button>
+      </div>
+    </aside>
+
+    <div class="lg:pl-72">
+      <!-- Üst bar -->
+      <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+        <button type="button" id="menu-toggle" class="-ml-1 rounded-lg p-2 text-slate-700 hover:bg-slate-100 lg:hidden" aria-controls="sidebar" aria-expanded="false" aria-label="Menüyü aç veya kapat">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <h1 id="page-title" tabindex="-1" class="min-w-0 flex-1 truncate text-base font-bold text-navy-950 focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-lg">Genel Bakış</h1>
+
+        <button type="button" id="quota-indicator" class="flex items-center gap-3 rounded-lg px-3 py-1.5 ring-1 ring-inset ring-slate-200">
+          <span class="skeleton h-4 w-28"></span>
+        </button>
+
+        <div class="flex items-center gap-2 border-l border-slate-200 pl-3">
+          <span id="user-avatar" class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy-800 text-sm font-bold text-white" aria-hidden="true">?</span>
+          <div class="hidden min-w-0 flex-col leading-tight md:flex">
+            <span id="user-company" class="max-w-[12rem] truncate text-sm font-semibold text-slate-900">Hesabım</span>
+            <span id="user-email" class="max-w-[12rem] truncate text-xs text-slate-500"></span>
+          </div>
+          <button type="button" id="logout-button" class="ml-1 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-coral-700" aria-label="Çıkış yap" title="Çıkış yap">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1" class="mx-auto max-w-7xl px-4 py-6 focus-visible:ring-0 focus-visible:ring-offset-0 sm:px-6 lg:px-8 lg:py-8">
+        <!-- Genel Bakış -->
+        <section data-view="genel-bakis" aria-labelledby="overview-greeting">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="overview-greeting" class="text-2xl font-bold tracking-tight text-navy-950">Hoş geldiniz</h2>
+              <p id="overview-message" class="mt-1 text-[15px] text-slate-600" aria-live="polite"></p>
+            </div>
+            <div class="flex shrink-0 flex-wrap gap-2 self-start sm:self-auto">
+              <button type="button" id="overview-demo" data-demo-seed class="btn-secondary" title="Örnek ürün, rakip ve müşteri yorumları ekler. Analiz hakkınızdan düşmez.">
+                <span aria-hidden="true">🧪</span> Örnek Veri Yükle (Demo)
+              </button>
+              <button type="button" id="overview-refresh" class="btn-secondary">Yenile</button>
+            </div>
+          </div>
+
+          <div id="overview-demo-notice" class="mt-6" role="status" hidden></div>
+
+          <div id="overview-kpis" class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true"></div>
+
+          <div id="overview-empty" class="card mt-6 flex flex-col items-center gap-3 px-6 py-14 text-center" hidden>
+            <span class="grid h-14 w-14 place-items-center rounded-full bg-navy-50 text-2xl" aria-hidden="true">📦</span>
+            <h3 class="text-lg font-semibold text-slate-900">Henüz ürün eklemediniz</h3>
+            <p class="max-w-md text-sm text-slate-600">İlk ürününüzü ekleyin; komisyon, KDV ve kargo sonrası net kârınızı ve zarar etmeme sınırınızı hemen görün.</p>
+            <div class="mt-1 flex flex-wrap justify-center gap-2">
+              <button type="button" id="overview-empty-cta" class="btn-primary">İlk Ürününüzü Ekleyin</button>
+              <button type="button" data-demo-seed class="btn-secondary"><span aria-hidden="true">🧪</span> Örnek Veri Yükle (Demo)</button>
+            </div>
+            <p class="text-xs text-slate-500">Örnek veriler kârlı, kritik marjlı ve zarar eden üç ürünü rakip yorumlarıyla birlikte ekler.</p>
+          </div>
+
+          <div id="overview-content" class="mt-6 space-y-6" hidden>
+            <div class="card min-w-0 p-5">
+              <div class="mb-4 flex items-center justify-between gap-2">
+                <h3 class="text-base font-semibold text-slate-900">Dikkat Gerektiren Ürünler</h3>
+                <span class="text-xs text-slate-500">En riskli 5 ürün</span>
+              </div>
+              <div id="overview-risky"></div>
+            </div>
+            <div class="card p-5">
+              <h3 class="mb-4 text-base font-semibold text-slate-900">Ürün Kârlılık Dağılımı</h3>
+              <div id="overview-health" class="grid gap-5 sm:grid-cols-3"></div>
+              <p class="mt-5 border-t border-slate-100 pt-4 text-xs text-slate-500">Net kâr marjı %10'un altına düşen ürünler <strong class="font-semibold text-coral-700">Kritik Marj Uyarısı</strong> alır.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ürünlerim & Kâr Simülatörü -->
+        <section data-view="urunler" aria-labelledby="products-heading" hidden>
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="products-heading" class="text-2xl font-bold tracking-tight text-navy-950">Ürünlerim &amp; Kâr Simülatörü</h2>
+              <p class="mt-1 text-[15px] text-slate-600">Satış fiyatını değiştirdikçe komisyon, KDV, kargo sonrası net kârınızı anında görün.</p>
+            </div>
+            <button type="button" id="product-new" class="btn-primary self-start sm:self-auto">
+              <span aria-hidden="true">+</span> Yeni Ürün Ekle
+            </button>
+          </div>
+
+          <div class="mt-6 grid items-start gap-6 xl:grid-cols-[19rem_minmax(0,1fr)]">
+            <!-- Ürün listesi -->
+            <div class="card min-w-0 overflow-hidden xl:sticky xl:top-24">
+              <div class="space-y-2 border-b border-slate-100 p-4">
+                <label for="product-search" class="sr-only">Ürün ara</label>
+                <input id="product-search" type="search" class="field-input py-2 text-sm" placeholder="Ürün adı veya stok kodu ara" autocomplete="off">
+                <label for="product-filter" class="sr-only">Ürünleri süz</label>
+                <select id="product-filter" class="field-input py-2 text-sm">
+                  <option value="all">Tüm ürünler</option>
+                  <option value="risk">Dikkat gerektirenler</option>
+                  <option value="healthy">Kârlı satışlar</option>
+                  <option value="unpriced">Fiyatı girilmemişler</option>
+                </select>
+              </div>
+              <p id="product-count" class="px-4 pt-3 text-xs font-medium text-slate-500" aria-live="polite"></p>
+              <div id="product-list" class="max-h-72 overflow-y-auto p-2 sm:max-h-[32rem] xl:max-h-[calc(100vh-16rem)]" aria-busy="true"></div>
+            </div>
+
+            <!-- Çalışma alanı -->
+            <div class="min-w-0 space-y-6">
+              <div id="product-placeholder" class="card flex flex-col items-center gap-3 px-6 py-14 text-center" hidden>
+                <span class="grid h-14 w-14 place-items-center rounded-full bg-navy-50 text-2xl" aria-hidden="true">📦</span>
+                <h3 class="text-lg font-semibold text-slate-900">Kârını görmek istediğiniz ürünü seçin</h3>
+                <p class="max-w-md text-sm text-slate-600">Soldaki listeden bir ürün seçin veya yeni ürün ekleyin. Satış fiyatını kaydırdıkça net kârınız anında hesaplanır.</p>
+                <button type="button" id="product-placeholder-cta" class="btn-primary mt-1">Yeni Ürün Ekle</button>
+              </div>
+
+              <form id="product-form" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]" novalidate hidden>
+                <!-- Ürün bilgileri ve giderler -->
+                <div class="card min-w-0 p-5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 id="product-form-title" class="text-lg font-semibold text-slate-900">Yeni Ürün</h3>
+                    <span id="product-dirty" class="badge-warning" hidden>Kaydedilmemiş değişiklik</span>
+                  </div>
+
+                  <div id="product-form-error" class="mt-4 rounded-lg border border-coral-200 bg-coral-50 px-4 py-3 text-sm font-medium text-coral-800" role="alert" hidden></div>
+
+                  <fieldset class="mt-5">
+                    <legend class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ürün Bilgileri</legend>
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                      <div class="sm:col-span-2">
+                        <label for="f-name" class="field-label">Ürün adı</label>
+                        <input id="f-name" name="name" class="field-input" maxlength="255" autocomplete="off" placeholder="ör. Çelik Termos 750 ml" required aria-describedby="f-name-error">
+                        <p id="f-name-error" class="field-error" hidden></p>
+                      </div>
+                      <div>
+                        <label for="f-marketplace" class="field-label">Pazaryeri</label>
+                        <select id="f-marketplace" name="marketplace" class="field-input">
+                          <option value="Trendyol">Trendyol</option>
+                          <option value="Hepsiburada">Hepsiburada</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="f-category" class="field-label">Kategori <span class="font-normal text-slate-400">(isteğe bağlı)</span></label>
+                        <input id="f-category" name="category" class="field-input" maxlength="120" autocomplete="off" placeholder="ör. Mutfak" aria-describedby="f-category-error">
+                        <p id="f-category-error" class="field-error" hidden></p>
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label for="f-sku" class="field-label">Stok kodu <span class="font-normal text-slate-400">(isteğe bağlı)</span></label>
+                        <input id="f-sku" name="sku" class="field-input" maxlength="100" autocomplete="off" placeholder="ör. TRM-750" aria-describedby="f-sku-error">
+                        <p id="f-sku-error" class="field-error" hidden></p>
+                      </div>
+                    </div>
+                  </fieldset>
+
+                  <fieldset class="mt-6 border-t border-slate-100 pt-5">
+                    <legend class="sr-only">Maliyet ve kesintiler</legend>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500" aria-hidden="true">Maliyet ve Kesintiler</p>
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label for="f-purchase" class="field-label">Alış maliyeti (KDV dahil)</label>
+                        <div class="relative">
+                          <input id="f-purchase" name="purchase_cost" class="field-input pr-12 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="f-purchase-error">
+                          <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-500" aria-hidden="true">TL</span>
+                        </div>
+                        <p id="f-purchase-error" class="field-error" hidden></p>
+                      </div>
+                      <div>
+                        <label for="f-commission" class="field-label">Pazaryeri komisyonu</label>
+                        <div class="relative">
+                          <input id="f-commission" name="commission_rate" class="field-input pr-10 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="ör. 18" aria-describedby="f-commission-hint f-commission-error">
+                          <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-500" aria-hidden="true">%</span>
+                        </div>
+                        <p id="f-commission-hint" class="mt-1.5 text-xs text-slate-500">Kategorinizin KDV hariç komisyon oranı.</p>
+                        <p id="f-commission-error" class="field-error" hidden></p>
+                      </div>
+                      <div>
+                        <label for="f-shipping" class="field-label">Kargo gideri (KDV dahil)</label>
+                        <div class="relative">
+                          <input id="f-shipping" name="shipping_cost" class="field-input pr-12 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="f-shipping-error">
+                          <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-500" aria-hidden="true">TL</span>
+                        </div>
+                        <p id="f-shipping-error" class="field-error" hidden></p>
+                      </div>
+                      <div>
+                        <label for="f-packaging" class="field-label">Paketleme gideri (KDV dahil)</label>
+                        <div class="relative">
+                          <input id="f-packaging" name="packaging_cost" class="field-input pr-12 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="f-packaging-error">
+                          <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-500" aria-hidden="true">TL</span>
+                        </div>
+                        <p id="f-packaging-error" class="field-error" hidden></p>
+                      </div>
+                      <div class="sm:col-span-2" role="radiogroup" aria-labelledby="f-vat-label" aria-describedby="f-vat-error">
+                        <p id="f-vat-label" class="field-label">Ürünün KDV oranı</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <label class="chip-radio"><input type="radio" name="vat_choice" value="1" class="sr-only"><span>%1</span></label>
+                          <label class="chip-radio"><input type="radio" name="vat_choice" value="10" class="sr-only"><span>%10</span></label>
+                          <label class="chip-radio"><input type="radio" name="vat_choice" value="20" class="sr-only" checked><span>%20</span></label>
+                          <label class="chip-radio"><input type="radio" name="vat_choice" value="other" class="sr-only"><span>Diğer</span></label>
+                          <span id="f-vat-other-wrap" class="relative" hidden>
+                            <label for="f-vat-other" class="sr-only">Diğer KDV oranı</label>
+                            <input id="f-vat-other" class="field-input w-28 py-2 pr-8 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="ör. 0">
+                            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500" aria-hidden="true">%</span>
+                          </span>
+                        </div>
+                        <p id="f-vat-error" class="field-error" hidden></p>
+                      </div>
+                    </div>
+                  </fieldset>
+                </div>
+
+                <!-- Canlı Kâr Simülatörü -->
+                <div id="simulator" class="card min-w-0 overflow-hidden lg:sticky lg:top-24">
+                  <div class="flex items-center justify-between gap-2 border-b border-slate-100 bg-navy-50/60 px-5 py-3">
+                    <h3 class="text-base font-semibold text-navy-950">Canlı Kâr Simülatörü</h3>
+                    <span id="sim-status" class="flex items-center gap-1.5 text-xs font-medium text-slate-500" aria-hidden="true"></span>
+                  </div>
+                  <div class="p-5">
+                    <label for="f-price" class="field-label">Satış fiyatı (KDV dahil)</label>
+                    <div class="relative">
+                      <input id="f-price" name="current_price" class="field-input pr-12 text-xl font-bold tabular-nums" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="f-price-error">
+                      <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm font-semibold text-slate-500" aria-hidden="true">TL</span>
+                    </div>
+                    <p id="f-price-error" class="field-error" hidden></p>
+                    <div class="mt-4">
+                      <label for="sim-slider" class="sr-only">Satış fiyatını kaydırarak değiştirin</label>
+                      <input id="sim-slider" type="range" class="price-range" min="1" max="1000" step="1" value="1">
+                      <div class="mt-1.5 flex justify-between text-[11px] font-medium tabular-nums text-slate-400" aria-hidden="true">
+                        <span id="sim-range-min"></span>
+                        <span id="sim-range-max"></span>
+                      </div>
+                      <div id="sim-zones" class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-medium text-slate-600"></div>
+                    </div>
+
+                    <div id="sim-result" class="mt-5"></div>
+                  </div>
+                </div>
+
+                <!-- Kaydetme çubuğu -->
+                <div class="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border lg:col-span-2">
+                  <button type="submit" id="product-save" class="btn-profit">Kaydet</button>
+                  <button type="button" id="product-cancel" class="btn-secondary">Vazgeç</button>
+                  <p id="product-save-hint" class="hidden min-w-0 flex-1 text-sm text-slate-500 sm:block" aria-live="polite"></p>
+                  <button type="button" id="product-delete" class="btn ml-auto rounded-lg px-3 text-coral-700 hover:bg-coral-50" hidden>Ürünü Sil</button>
+                </div>
+              </form>
+
+              <!-- Rakipler ve yorumlar -->
+              <div id="competitor-panel" class="card min-w-0 p-5" aria-labelledby="competitor-heading" role="region" hidden>
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h3 id="competitor-heading" class="text-lg font-semibold text-slate-900">Rakipler ve Müşteri Yorumları</h3>
+                    <p class="mt-1 text-sm text-slate-600">Sistem ürününüzü pazaryerinde eşleştirir, en başarılı rakibi bulur ve müşteri yorumlarını otomatik okur. Analiz hakkınızdan düşmez.</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 self-start">
+                    <button type="button" id="competitor-discover" class="btn-primary shrink-0">
+                      <span aria-hidden="true">🔍</span> Rakipleri ve Yorumları Otomatik Bul
+                    </button>
+                    <button type="button" id="competitor-go-analysis" class="btn-secondary shrink-0">Rakip &amp; Yorum Analizine Geç <span aria-hidden="true">→</span></button>
+                  </div>
+                </div>
+
+                <div id="competitor-discover-status" class="mt-4 rounded-lg border border-navy-200 bg-navy-50 px-4 py-3 text-sm font-medium text-navy-900" role="status" aria-live="polite" hidden></div>
+
+                <div id="competitor-list" class="mt-5 space-y-3" aria-live="polite"></div>
+
+                <details id="competitor-manual-details" class="mt-6 rounded-xl border border-dashed border-slate-300 bg-slate-50/60">
+                  <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-slate-700 hover:text-navy-900 sm:px-5">
+                    Elle rakip veya yorum eklemek ister misiniz?
+                  </summary>
+                  <form id="competitor-form" class="border-t border-slate-200/80 p-4 sm:p-5" novalidate>
+                    <div id="competitor-form-error" class="mb-3 rounded-lg border border-coral-200 bg-coral-50 px-4 py-3 text-sm font-medium text-coral-800" role="alert" hidden></div>
+                    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                      <div>
+                        <label for="c-name" class="field-label">Rakip ürün adı</label>
+                        <input id="c-name" class="field-input" maxlength="255" autocomplete="off" placeholder="ör. X Marka Termos 750 ml" aria-describedby="c-name-error">
+                        <p id="c-name-error" class="field-error" hidden></p>
+                      </div>
+                      <div>
+                        <label for="c-price" class="field-label">Rakip fiyatı</label>
+                        <div class="relative">
+                          <input id="c-price" class="field-input pr-12 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="c-price-error">
+                          <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-500" aria-hidden="true">TL</span>
+                        </div>
+                        <p id="c-price-error" class="field-error" hidden></p>
+                      </div>
+                      <div class="sm:col-span-2">
+                        <div class="flex items-end justify-between gap-2">
+                          <label for="c-reviews" class="field-label">Müşteri yorumları <span class="font-normal text-slate-400">(isteğe bağlı)</span></label>
+                          <span id="c-reviews-count" class="mb-1.5 text-xs font-medium tabular-nums text-slate-500" aria-live="polite"></span>
+                        </div>
+                        <textarea id="c-reviews" rows="5" class="field-input resize-y text-sm leading-relaxed" placeholder="İsterseniz rakibin ürün sayfasındaki yorumları buraya yapıştırabilirsiniz. Her yorum ayrı satırda olsun." aria-describedby="c-reviews-hint c-reviews-error"></textarea>
+                        <p id="c-reviews-hint" class="mt-1.5 text-xs text-slate-500">Kısa, tekrar eden ve "teşekkürler" gibi bilgi içermeyen yorumlar otomatik ayıklanır. En fazla 300 yorum.</p>
+                        <p id="c-reviews-error" class="field-error" hidden></p>
+                      </div>
+                    </div>
+                    <div class="mt-4 flex justify-end">
+                      <button type="submit" id="competitor-save" class="btn-secondary">Rakibi Elle Kaydet</button>
+                    </div>
+                  </form>
+                </details>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Rakip & Yorum Analizi -->
+        <section data-view="rakip-analizi" aria-labelledby="competitors-heading" hidden>
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="competitors-heading" class="text-2xl font-bold tracking-tight text-navy-950">Rakip &amp; Yorum Analizi</h2>
+              <p class="mt-1 text-[15px] text-slate-600">Rakiplerinizin fiyatını ve müşteri şikâyetlerini inceleyip size özel satış önerileri alın.</p>
+            </div>
+            <button type="button" id="analysis-demo" data-demo-seed class="btn-secondary self-start sm:self-auto" title="Örnek ürün, rakip ve müşteri yorumları ekler. Analiz hakkınızdan düşmez.">
+              <span aria-hidden="true">🧪</span> Örnek Veri Yükle (Demo)
+            </button>
+          </div>
+
+          <div class="card mt-6 p-5">
+            <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+              <div class="min-w-0">
+                <label for="analysis-product" class="field-label">Analiz edilecek ürün</label>
+                <select id="analysis-product" class="field-input" disabled>
+                  <option value="">Ürünler yükleniyor...</option>
+                </select>
+              </div>
+              <button type="button" id="analysis-run" class="btn-profit px-6 py-3 text-base" disabled>
+                <span aria-hidden="true">⚡</span> Pazar Analizini Başlat
+              </button>
+            </div>
+            <div id="analysis-product-info" class="mt-4 space-y-3"></div>
+          </div>
+
+          <p id="analysis-status" class="sr-only" role="status" aria-live="polite"></p>
+          <div id="analysis-output" class="mt-6 space-y-6"></div>
+        </section>
+
+        <!-- Geçmiş Raporlar -->
+        <section data-view="gecmis-raporlar" aria-labelledby="history-heading" hidden>
+          <div class="flex items-end justify-between gap-3">
+            <div>
+              <h2 id="history-heading" class="text-2xl font-bold tracking-tight text-navy-950">Geçmiş Raporlar</h2>
+              <p class="mt-1 text-[15px] text-slate-600">Daha önce yaptığınız pazar analizleri, en yeniden eskiye.</p>
+            </div>
+            <span id="history-count" class="shrink-0 whitespace-nowrap text-sm font-medium text-slate-500"></span>
+          </div>
+          <div class="card mt-6 overflow-hidden">
+            <div id="history-list"></div>
+          </div>
+          <div class="mt-4 flex justify-center">
+            <button type="button" id="history-more" class="btn-secondary" hidden>Daha Fazla Göster</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Paket / kota penceresi -->
+    <dialog id="plan-dialog" aria-labelledby="plan-dialog-title" class="w-[calc(100%-2rem)] max-w-md rounded-2xl p-0 shadow-2xl backdrop:bg-navy-950/60">
+      <form method="dialog" class="p-6">
+        <span id="plan-dialog-icon" class="grid h-12 w-12 place-items-center rounded-full bg-profit-100 text-xl font-black text-profit-700" aria-hidden="true">₺</span>
+        <h2 id="plan-dialog-title" class="mt-4 text-lg font-bold text-navy-950">Paketiniz</h2>
+        <p id="plan-dialog-message" class="mt-2 text-[15px] text-slate-600"></p>
+        <div id="plan-dialog-benefits" class="mt-5 rounded-xl border border-navy-100 bg-navy-50 p-4">
+          <p class="text-sm font-semibold text-navy-900">Pro Paket ile</p>
+          <ul class="mt-2 space-y-1.5 text-sm text-navy-800">
+            <li class="flex gap-2"><span class="text-profit-600" aria-hidden="true">✓</span> Sınırsız pazar ve rakip analizi</li>
+            <li class="flex gap-2"><span class="text-profit-600" aria-hidden="true">✓</span> Tüm ürünleriniz için Müşteri Şikâyet Analizi</li>
+            <li class="flex gap-2"><span class="text-profit-600" aria-hidden="true">✓</span> Zarar Etmeme Sınırı korumalı fiyat önerileri</li>
+          </ul>
+          <p class="mt-3 text-xs text-navy-700">Pro pakete geçmek için hesap yöneticinizle iletişime geçin.</p>
+        </div>
+        <div class="mt-6 flex justify-end">
+          <button type="submit" class="btn-primary" autofocus>Tamam</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Onay penceresi -->
+    <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message" class="w-[calc(100%-2rem)] max-w-md rounded-2xl p-0 shadow-2xl backdrop:bg-navy-950/60">
+      <form method="dialog" class="p-6">
+        <h2 id="confirm-dialog-title" class="text-lg font-bold text-navy-950"></h2>
+        <p id="confirm-dialog-message" class="mt-2 text-[15px] text-slate-600"></p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button type="submit" value="cancel" class="btn-secondary" autofocus>Vazgeç</button>
+          <button type="submit" value="confirm" id="confirm-dialog-ok" class="btn bg-coral-600 text-white hover:bg-coral-700">Onayla</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast-region" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:left-auto sm:right-6" aria-live="polite"></div>
+  </div>
+
+  <noscript>
+    <p class="fixed inset-x-0 top-0 bg-coral-700 p-3 text-center text-sm font-semibold text-white">FiyatRadar AI'yi kullanmak için tarayıcınızda JavaScript'i etkinleştirin.</p>
+  </noscript>
 </body>
 </html>

@@ -37,6 +37,8 @@ class User(Base):
     monthly_analysis_count: Mapped[int] = mapped_column(
         Integer, default=0, server_default="0"
     )
+    # Sayacın ait olduğu ay ('YYYY-AA'); farklıysa sayaç yeni ay için sıfırlanır.
+    quota_period: Mapped[str] = mapped_column(String(7), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow
     )

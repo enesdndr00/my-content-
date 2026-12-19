@@ -7,8 +7,8 @@
 - **İş Modeli:** B2B SaaS (Freemium + Aylık Abonelik Paketleri)
 
 ## 🛠️ Teknoloji Yığını ve Sabit Sürümler
-- **Backend & Sunucu:** Python `3.14.0`, FastAPI `0.115.6`, Uvicorn `0.34.0`, Pydantic `2.10.3`, SQLAlchemy `2.0.36`
-- **Veritabanı:** SQLite `3.47` (Yerel Geliştirme) / PostgreSQL `16.4` (Canlı Ortam — Render)
+- **Backend & Sunucu:** Python `3.14.10`, FastAPI `0.115.6`, Uvicorn `0.34.0`, Pydantic `2.12.0`, SQLAlchemy `2.0.36`
+- **Veritabanı:** SQLite (yerel) / PostgreSQL `16` (canlı — Render; 16.4 bu ana sürümün yamasıdır, blueprint yama numarası kabul etmez)
 - **Yapay Zekâ Motoru:** Google Gemini API (`google-genai 1.5.0`, Model: `gemini-2.5-flash` — Structured JSON Output)
 - **Frontend:** HTML5, Vanilla JS (`ES2023`), Tailwind CSS `v3.4.16`
 - **Versiyon Kontrol & Deploy:** Git / GitHub, Render Cloud
@@ -24,14 +24,14 @@
 - [x] **Faz 2:** Veritabanı Mimarisi ve SQLAlchemy Modelleri (SQLite / PostgreSQL Uyumlu)
 - [x] **Faz 3:** KOBİ Kimlik Doğrulama (JWT Auth) ve B2B SaaS Paket Kotası Altyapısı
 - [x] **Faz 4:** KOBİ Ürün Kataloğu ve Maliyet Yönetimi CRUD API'leri
-- [ ] **Faz 5:** Saf Python Finansal Motor (KDV, Komisyon, Kargo Baremi, Taban Fiyat & Kritik Marj Rozeti)
-- [ ] **Faz 6:** Rakip Veri Girişi ve Token-Tasarruflu Yorum Ön-Filtreleme Katmanı
-- [ ] **Faz 7:** Gemini API Entegrasyonu — Anlamsal (Semantik) Rakip Ürün Eşleştirme
-- [ ] **Faz 8:** Gemini API Entegrasyonu — Yorum Madenciliği ve Özellik Bazlı Duygu Analizi (ABSA)
-- [ ] **Faz 9:** Hibrit Karar Motoru — Finansal Matematik + AI İçgörü Birleştirme ve Aksiyoner İpuçları
-- [ ] **Faz 10:** Yönetici Özeti, Geçmiş Raporlar, Dışa Aktarım ve Tek Tıkla Demo Veri Yükleyici (`seed_demo_data`)
-- [ ] **Faz 11:** Frontend Tasarım Sistemi, Tailwind CSS v3.4.16 Kurulumu ve Ana Dashboard İskeleti
-- [ ] **Faz 12:** Frontend — Ürün Ekleme, Canlı Kâr Simülatörü (Kritik Uyarı Rozetli) ve Rakip Tablosu
-- [ ] **Faz 13:** Frontend — ABSA Şikâyet Grafikleri, AI Ticari İpucu Kartları ve Demo Veri Butonu
-- [ ] **Faz 14:** Uçtan Uca Entegrasyon Testleri, Pytest Birim Testleri ve Hata Yakalama
-- [ ] **Faz 15:** PostgreSQL 16.4 Geçişi, Render Canlı Deploy ve Final Dokümantasyon
+- [x] **Faz 5:** Saf Python Finansal Motor (KDV, Komisyon, Kargo Baremi, Taban Fiyat & Kritik Marj Rozeti)
+- [x] **Faz 6:** Rakip Veri Girişi ve Token-Tasarruflu Yorum Ön-Filtreleme Katmanı
+- [x] **Faz 7:** Gemini API Entegrasyonu — Anlamsal (Semantik) Rakip Ürün Eşleştirme
+- [x] **Faz 8:** Gemini API Entegrasyonu — Yorum Madenciliği ve Özellik Bazlı Duygu Analizi (ABSA)
+- [x] **Faz 9:** Hibrit Karar Motoru — Finansal Matematik + AI İçgörü Birleştirme ve Aksiyoner İpuçları
+- [x] **Faz 10:** Yönetici Özeti, Geçmiş Raporlar, Dışa Aktarım ve Tek Tıkla Demo Veri Yükleyici (`seed_demo_data`)
+- [x] **Faz 11:** Frontend Tasarım Sistemi, Tailwind CSS v3.4.16 Kurulumu ve Ana Dashboard İskeleti
+- [x] **Faz 12:** Frontend — Ürün Ekleme, Canlı Kâr Simülatörü (Kritik Uyarı Rozetli) ve Rakip Tablosu
+- [x] **Faz 13:** Frontend — ABSA Şikâyet Grafikleri, AI Ticari İpucu Kartları ve Demo Veri Butonu
+- [x] **Faz 14:** Uçtan Uca Entegrasyon Testleri, Pytest Birim Testleri ve Hata Yakalama
+- [x] **Faz 15:** PostgreSQL 16 hattı, Render Blueprint (`render.yaml`) ve final dokümantasyon. Canlı adres, blueprint Render panosunda uygulandığında oluşur.

@@ -14,6 +14,6 @@ KOBİ'nin ürün ekleyebileceği, satış fiyatını kaydırıcı (slider) veya 
 4. Seçili ürün için rakip ürün fiyatı ve toplu müşteri yorumu yapıştırma alanını oluştur.
 
 ## ✅ Kabul Kriterleri
-- [ ] Fiyat değiştirildiğinde kâr, kesintiler ve uyarı rozeti sayfa yenilenmeden anlık güncelleniyor.
-- [ ] Kâr marjı %10 altına indiğinde kırmızı uyarı rozeti net biçimde görünüyor.
-- [ ] `docs/PROGRESS.md` güncellendi.
+- [x] Fiyat değiştirildiğinde kâr, kesintiler ve uyarı rozeti sayfa yenilenmeden anlık güncelleniyor.
+- [x] Kâr marjı %10 altına indiğinde kırmızı uyarı rozeti net biçimde görünüyor.
+- [x] `docs/PROGRESS.md` güncellendi.

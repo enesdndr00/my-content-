@@ -11,6 +11,6 @@ if not exist "venv\Scripts\activate.bat" (
     call venv\Scripts\activate.bat
 )
 echo FiyatRadar AI baslatiliyor...
-start "" http://127.0.0.1:8000/docs
+start "" http://127.0.0.1:8000/
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 pause

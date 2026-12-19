@@ -5,6 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.product import Marketplace
+from app.services.finance_engine import ProfitStatus
 
 _MONEY_MAX = Decimal("9999999999.99")
 _TWO_PLACES = Decimal("0.01")
@@ -241,6 +242,18 @@ class ProductUpdate(BaseModel):
         return _rate(value, "Komisyon oranı")
 
 
+class ProductFinanceSnapshot(BaseModel):
+    """Kayıtlı fiyatla kâr motorunun canlı sonucu."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    net_profit: Decimal = Field(max_digits=14, decimal_places=2)
+    net_margin_percent: Decimal = Field(max_digits=18, decimal_places=2)
+    profit_status: ProfitStatus
+    profit_status_label: str
+    breakeven_price: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
+
+
 class ProductResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -256,3 +269,6 @@ class ProductResponse(BaseModel):
     shipping_cost: Decimal = Field(max_digits=12, decimal_places=2)
     packaging_cost: Decimal = Field(max_digits=12, decimal_places=2)
     created_at: datetime
+    # Satış fiyatı 0 ise kâr hesaplanamaz.
+    finance: ProductFinanceSnapshot | None = None
+    competitor_count: int = 0

@@ -17,6 +17,6 @@ Faz 6'da filtrelenmiş müşteri yorumlarından Özellik Bazlı Duygu Analizi (A
 3. Modelin yorumlarda geçmeyen bir şikâyet uydurmaması için sistem yönergesine *"Yalnızca verilen yorum metinlerindeki kanıtlara dayan, yorum dışı varsayım ekleme"* kuralını koy.
 
 ## ✅ Kabul Kriterleri
-- [ ] Yorumlardaki şikâyetler özellik başlıklarına göre ayrıştırılıp JSON olarak dönüyor.
-- [ ] Yorum sayısı 0 veya yetersiz ise Gemini API'ye gereksiz istek atılmadan güvenli boş rapor dönülüyor.
-- [ ] `docs/PROGRESS.md` güncellendi.
+- [x] Yorumlardaki şikâyetler özellik başlıklarına göre ayrıştırılıp JSON olarak dönüyor.
+- [x] Yorum sayısı 0 veya yetersiz ise Gemini API'ye gereksiz istek atılmadan güvenli boş rapor dönülüyor.
+- [x] `docs/PROGRESS.md` güncellendi.

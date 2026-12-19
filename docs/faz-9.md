@@ -19,7 +19,7 @@ Faz 5'teki deterministik finansal sınırlar (taban fiyat, net kâr, kritik marj
    - Yeni analiz ise `check_analysis_quota` çalıştır, sonucu `AnalysisReport` tablosuna kaydet ve kullanıcının `monthly_analysis_count` değerini 1 artır.
 
 ## ✅ Kabul Kriterleri
-- [ ] Üretilen hiçbir ticari öneri, saf Python'ın hesapladığı zarar etmeme taban fiyatının altına inmiyor.
-- [ ] Aynı ürün ve yorum seti tekrar analiz edildiğinde önbellekten dönüyor ve ekstra token harcamıyor.
-- [ ] Freemium kota sayacı yalnızca yeni analizlerde 1 artıyor.
-- [ ] `docs/PROGRESS.md` güncellendi.
+- [x] Üretilen hiçbir ticari öneri, saf Python'ın hesapladığı zarar etmeme taban fiyatının altına inmiyor.
+- [x] Aynı ürün ve yorum seti tekrar analiz edildiğinde önbellekten dönüyor ve ekstra token harcamıyor.
+- [x] Freemium kota sayacı yalnızca yeni analizlerde 1 artıyor.
+- [x] `docs/PROGRESS.md` güncellendi.

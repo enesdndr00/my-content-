@@ -3,6 +3,8 @@ uvicorn==0.34.0
 pydantic==2.12.0
 pydantic-settings==2.7.0
 sqlalchemy==2.0.36
+# PostgreSQL 16. Adres postgresql+psycopg olarak açılır (psycopg 3).
+psycopg[binary]==3.3.10
 google-genai==1.5.0
 python-jose[cryptography]
 passlib[bcrypt]

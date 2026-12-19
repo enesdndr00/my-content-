@@ -1,0 +1,36 @@
+# FiyatRadar AI — tek web servisi (API + arayüz) ve PostgreSQL 16.
+# Render blueprint'i ana sürümü sabitler. 16.4 bu hattın yamasıdır;
+# yama numarasını Render kendisi uygular, bu alanda yama yazılmaz.
+# Veritabanı yalnızca Render iç ağından erişilir.
+
+services:
+  - type: web
+    name: fiyatradar-ai
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: python -m pip install --upgrade pip && python -m pip install -r backend/requirements.txt
+    startCommand: cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips=*
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.10"
+      - key: APP_NAME
+        value: "FiyatRadar AI"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fiyatradar-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+
+databases:
+  - name: fiyatradar-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: fiyatradar
+    user: fiyatradar
+    ipAllowList: []
