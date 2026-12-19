@@ -16,4 +16,4 @@ Uygulamayı yerel SQLite ortamından Render bulut sunucusu ve PostgreSQL 16.4 ve
 
 ## ✅ Kabul Kriterleri
 - [ ] Render üzerinde PostgreSQL 16.4 bağlantısı ile uygulama canlı URL'den açılıyor.
-- [ ] GitHub reposunda `ROADMAP.md`, `.cursorrules`, `docs/faz-1.md` – `docs/faz-15.md` ve `docs/PROGRESS.md` eksiksiz yer alıyor.
+- [x] GitHub reposunda `ROADMAP.md`, `.cursorrules`, `docs/faz-1.md` – `docs/faz-15.md` ve `docs/PROGRESS.md` eksiksiz yer alıyor.
