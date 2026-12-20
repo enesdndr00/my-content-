@@ -12,7 +12,7 @@ Uygulamayı yerel SQLite ortamından Render bulut sunucusu ve PostgreSQL 16.4 ve
 ## ⚙️ Teknik Gereksinimler
 1. FastAPI `StaticFiles` ile `frontend/` klasörünü kök URL (`/`) üzerinden sunacak şekilde yapılandır (böylece tek Render servisiyle hem API hem arayüz çalışır).
 2. `render.yaml` dosyasında Python `3.14.0` web servisi ve PostgreSQL `16.4` veritabanı tanımlarını oluştur; ortam değişkenlerini (`GEMINI_API_KEY`, `SECRET_KEY`, `DATABASE_URL`) yapılandır.
-3. `README.md` dosyasını güncelleyerek proje mimarisini, Hibrit Hesaplama Kuralını, yerel kurulum adımlarını (`baslat.bat`) ve canlı demo kullanımını belgeleyen final sürümünü GitHub'a (`https://github.com/enesdundar2665-ai/my-content-`) pushla.
+3. `README.md` dosyasını güncelleyerek proje mimarisini, Hibrit Hesaplama Kuralını, yerel kurulum adımlarını (`baslat.bat`) ve canlı demo kullanımını belgeleyen final sürümünü GitHub'a (`https://github.com/enesdndr00/my-content-`) pushla.
 
 ## ✅ Kabul Kriterleri
 - [ ] Render üzerinde PostgreSQL 16.4 bağlantısı ile uygulama canlı URL'den açılıyor.

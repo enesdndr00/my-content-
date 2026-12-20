@@ -3,7 +3,7 @@
 - **Geliştirici:** Enes Dündar (26019921016)
 - **Kurum / Bölüm:** Bartın Üniversitesi — Bartın MYO, Yapay Zekâ Operatörlüğü
 - **Danışman:** Öğr. Gör. Celal DEMİR
-- **GitHub Deposu:** https://github.com/enesdundar2665-ai/my-content-
+- **GitHub Deposu:** https://github.com/enesdndr00/my-content-
 - **İş Modeli:** B2B SaaS (Freemium + Aylık Abonelik Paketleri)
 
 ## 🛠️ Teknoloji Yığını ve Sabit Sürümler

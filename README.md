@@ -8,7 +8,7 @@
 - **Öğrenci Numarası / Program:** 26019921016 / Yapay Zekâ Operatörlüğü
 - **Dersin Adı ve Kodu:** Güncel Yapay Zeka Uygulamaları
 - **Danışman Öğretim Elemanı:** Öğr. Gör. Celal DEMİR
-- **Depo:** https://github.com/enesdundar2665-ai/my-content-
+- **Depo:** https://github.com/enesdndr00/my-content-
 
 ## Ne işe yarar
 Trendyol ve Hepsiburada'da satış yapan bir KOBİ, ürününün adını ve maliyetini girer. FiyatRadar benzer rakipleri eşleştirir, müşteri yorumlarındaki şikâyetleri özetler ve satış fiyatının zarar ettirip ettirmediğini kuruşu kuruşuna söyler. Fiyat önerisi, zarar etmeme sınırının altına inemez.
@@ -73,7 +73,7 @@ Blueprint'i açmak için:
 
 1. Değişiklikler GitHub deposuna gönderilmiş olsun.
 2. [Render](https://render.com) → **New** → **Blueprint**.
-3. `enesdundar2665-ai/my-content-` deposunu seçin.
+3. `enesdndr00/my-content-` deposunu seçin.
 4. `GEMINI_API_KEY` sorulunca anahtarı yapıştırın. `SECRET_KEY` Render tarafından üretilir. `DATABASE_URL` veritabanının iç ağ adresinden gelir.
 5. Uygula. İlk açılışta ücretsiz servis uykudan kalktığı için yarım dakika sürebilir.
 6. Pano'daki `fiyatradar-ai` adresini açın. Sağlık kontrolü `/api/health` yoludur.
