@@ -47,6 +47,11 @@ class Product(Base):
     commission_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     shipping_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0"))
     packaging_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0"))
+    # Üç isteğe bağlı kalem boşsa 0 kabul edilir. Eski kayıtlar için sütunlar boş kalır.
+    campaign_discount_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=True)
+    ad_cost_per_unit: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=True)
+    return_rate_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=True)
+    return_cost_per_return: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow
     )

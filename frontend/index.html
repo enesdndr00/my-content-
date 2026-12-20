@@ -131,9 +131,14 @@
               <h2 id="products-heading" class="text-2xl font-bold tracking-tight text-navy-950">Ürünlerim &amp; Kâr Simülatörü</h2>
               <p class="mt-1 text-[15px] text-slate-600">Satış fiyatını değiştirdikçe komisyon, KDV, kargo sonrası net kârınızı anında görün.</p>
             </div>
-            <button type="button" id="product-new" class="btn-primary self-start sm:self-auto">
-              <span aria-hidden="true">+</span> Yeni Ürün Ekle
-            </button>
+            <div class="flex flex-wrap gap-2 self-start sm:self-auto">
+              <button type="button" id="product-import" class="btn-secondary">
+                <span aria-hidden="true">⬆</span> Excel'den Toplu Ekle
+              </button>
+              <button type="button" id="product-new" class="btn-primary">
+                <span aria-hidden="true">+</span> Yeni Ürün Ekle
+              </button>
+            </div>
           </div>
 
           <div class="mt-6 grid items-start gap-6 xl:grid-cols-[19rem_minmax(0,1fr)]">
@@ -252,6 +257,47 @@
                           </span>
                         </div>
                         <p id="f-vat-error" class="field-error" hidden></p>
+                      </div>
+                    </div>
+                  </fieldset>
+
+                  <!-- Kampanya, iade ve reklam giderleri: boşsa sıfır sayılır -->
+                  <fieldset class="mt-6 border-t border-slate-100 pt-5">
+                    <legend class="sr-only">Kampanya, iade ve reklam giderleri</legend>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500" aria-hidden="true">Kampanya, İade ve Reklam</p>
+                    <p class="mt-1 text-xs text-slate-500">İsteğe bağlı. Boş bırakılanlar sıfır sayılır. Kampanya indirimi satış fiyatından düşer ve kârınızı anında etkiler.</p>
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label for="f-campaign" class="field-label">Aktif kampanya indirimi</label>
+                        <div class="relative">
+                          <input id="f-campaign" name="campaign_discount_percent" class="field-input pr-10 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="ör. 10" aria-describedby="f-campaign-error">
+                          <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-500" aria-hidden="true">%</span>
+                        </div>
+                        <p id="f-campaign-error" class="field-error" hidden></p>
+                      </div>
+                      <div>
+                        <label for="f-ad" class="field-label">Adet başı reklam gideri (KDV dahil)</label>
+                        <div class="relative">
+                          <input id="f-ad" name="ad_cost_per_unit" class="field-input pr-12 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="f-ad-error">
+                          <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-500" aria-hidden="true">TL</span>
+                        </div>
+                        <p id="f-ad-error" class="field-error" hidden></p>
+                      </div>
+                      <div>
+                        <label for="f-return-rate" class="field-label">Beklenen iade oranı</label>
+                        <div class="relative">
+                          <input id="f-return-rate" name="return_rate_percent" class="field-input pr-10 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="ör. 5" aria-describedby="f-return-rate-error">
+                          <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-500" aria-hidden="true">%</span>
+                        </div>
+                        <p id="f-return-rate-error" class="field-error" hidden></p>
+                      </div>
+                      <div>
+                        <label for="f-return-cost" class="field-label">İade başına gider (KDV dahil)</label>
+                        <div class="relative">
+                          <input id="f-return-cost" name="return_cost_per_return" class="field-input pr-12 tabular-nums" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="f-return-cost-error">
+                          <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-500" aria-hidden="true">TL</span>
+                        </div>
+                        <p id="f-return-cost-error" class="field-error" hidden></p>
                       </div>
                     </div>
                   </fieldset>
@@ -424,6 +470,26 @@
     </dialog>
 
     <!-- Onay penceresi -->
+    <dialog id="import-dialog" aria-labelledby="import-dialog-title" aria-describedby="import-dialog-help" class="w-[calc(100%-2rem)] max-w-md rounded-2xl p-0 shadow-2xl backdrop:bg-navy-950/60">
+      <div class="p-6">
+        <h2 id="import-dialog-title" class="text-lg font-bold text-navy-950">Excel'den Toplu Ürün Ekleme</h2>
+        <p id="import-dialog-help" class="mt-2 text-sm text-slate-600">Dosyanın ilk satırı sütun başlıklarıdır. Ürün adı, pazaryeri, alış ve satış fiyatı, KDV ve komisyon zorunludur. Aynı pazaryerinde aynı stok kodlu ürünler atlanır.</p>
+        <div class="mt-4">
+          <button type="button" id="import-template" class="btn-secondary text-sm">Örnek dosyayı indir</button>
+        </div>
+        <div class="mt-4">
+          <label for="import-file" class="field-label">CSV dosyası seçin <span class="font-normal text-slate-400">(en fazla 500 ürün, 300 KB)</span></label>
+          <input id="import-file" type="file" accept=".csv,text/csv" class="field-input py-2 text-sm">
+          <p id="import-file-error" class="field-error" hidden></p>
+        </div>
+        <div id="import-result" class="mt-4" aria-live="polite"></div>
+        <div class="mt-6 flex justify-end gap-2">
+          <button type="button" id="import-close" class="btn-secondary">Kapat</button>
+          <button type="button" id="import-submit" class="btn-primary">Ürünleri Ekle</button>
+        </div>
+      </div>
+    </dialog>
+
     <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message" class="w-[calc(100%-2rem)] max-w-md rounded-2xl p-0 shadow-2xl backdrop:bg-navy-950/60">
       <form method="dialog" class="p-6">
         <h2 id="confirm-dialog-title" class="text-lg font-bold text-navy-950"></h2>

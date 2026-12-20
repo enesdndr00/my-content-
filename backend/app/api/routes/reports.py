@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, quota_snapshot, sync_quota_period
 from app.api.routes.analysis import report_to_response, to_product_input
+from app.api.routes.products import product_cost_options
 from app.core.database import get_db
 from app.models.analysis import AnalysisReport
 from app.models.product import Product
@@ -57,6 +58,7 @@ def _economics(product: Product) -> UnitEconomics | None:
             product.commission_rate,
             product.shipping_cost or Decimal("0"),
             product.packaging_cost or Decimal("0"),
+            **product_cost_options(product),
         )
     except ValueError:
         return None

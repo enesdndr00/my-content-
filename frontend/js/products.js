@@ -2,6 +2,7 @@
 
 import { PRODUCTS_CHANGED_EVENT, api, messageFromDetail } from "./api.js";
 import { navigate, registerView } from "./layout.js";
+import { initProductImport } from "./product_import.js";
 import { initSimulator, requestSimulation, resetSimulator } from "./simulator.js";
 import {
   confirmAction,
@@ -37,6 +38,10 @@ const FIELDS = {
   commission_rate: { id: "f-commission", label: "Komisyon oranı", kind: "rate", required: true },
   shipping_cost: { id: "f-shipping", label: "Kargo gideri", kind: "money" },
   packaging_cost: { id: "f-packaging", label: "Paketleme gideri", kind: "money" },
+  campaign_discount_percent: { id: "f-campaign", label: "Kampanya indirimi", kind: "rate" },
+  ad_cost_per_unit: { id: "f-ad", label: "Reklam gideri", kind: "money" },
+  return_rate_percent: { id: "f-return-rate", label: "İade oranı", kind: "rate" },
+  return_cost_per_return: { id: "f-return-cost", label: "İade başına gider", kind: "money" },
 };
 
 const state = {
@@ -163,7 +168,8 @@ function collectForm() {
     sku: readText("sku", errors),
   };
   const numbers = {};
-  for (const key of ["purchase_cost", "current_price", "commission_rate", "shipping_cost", "packaging_cost"]) {
+  const optionalKeys = ["campaign_discount_percent", "ad_cost_per_unit", "return_rate_percent", "return_cost_per_return"];
+  for (const key of ["purchase_cost", "current_price", "commission_rate", "shipping_cost", "packaging_cost", ...optionalKeys]) {
     const conf = FIELDS[key];
     numbers[key] = readNumber($(conf.id).value, conf.label, { required: conf.required, rate: conf.kind === "rate" }, errors, key);
   }
@@ -179,7 +185,7 @@ function collectForm() {
 
   let simulation = null;
   let problem = "";
-  const simKeys = ["purchase_cost", "commission_rate", "vat_rate", "shipping_cost", "packaging_cost", "current_price"];
+  const simKeys = ["purchase_cost", "commission_rate", "vat_rate", "shipping_cost", "packaging_cost", "current_price", ...optionalKeys];
   // Boş alanlar hata değil, yönlendirme mesajı alır.
   const firstBad = simKeys.find((key) => errors[key] && !numbers[key].empty);
   if (firstBad) problem = errors[firstBad];
@@ -196,6 +202,10 @@ function collectForm() {
       commission_rate: payload.commission_rate,
       shipping_cost: payload.shipping_cost,
       packaging_cost: payload.packaging_cost,
+      campaign_discount_percent: payload.campaign_discount_percent,
+      ad_cost_per_unit: payload.ad_cost_per_unit,
+      return_rate_percent: payload.return_rate_percent,
+      return_cost_per_return: payload.return_cost_per_return,
     };
   }
   return { payload, errors, simulation, problem };
@@ -212,7 +222,18 @@ function comparableKey(values) {
     values.marketplace,
     values.category ?? null,
     values.sku ?? null,
-    ...["purchase_cost", "current_price", "vat_rate", "commission_rate", "shipping_cost", "packaging_cost"].map((key) => money(values[key])),
+    ...[
+      "purchase_cost",
+      "current_price",
+      "vat_rate",
+      "commission_rate",
+      "shipping_cost",
+      "packaging_cost",
+      "campaign_discount_percent",
+      "ad_cost_per_unit",
+      "return_rate_percent",
+      "return_cost_per_return",
+    ].map((key) => money(values[key])),
   ]);
 }
 
@@ -266,6 +287,10 @@ function fillForm(product) {
   $("f-commission").value = product ? toInputNumber(product.commission_rate, { trimZeros: true }) : "";
   $("f-shipping").value = product ? toInputNumber(product.shipping_cost) : "";
   $("f-packaging").value = product ? toInputNumber(product.packaging_cost) : "";
+  $("f-campaign").value = product ? toInputNumber(product.campaign_discount_percent, { trimZeros: true }) : "";
+  $("f-ad").value = product ? toInputNumber(product.ad_cost_per_unit) : "";
+  $("f-return-rate").value = product ? toInputNumber(product.return_rate_percent, { trimZeros: true }) : "";
+  $("f-return-cost").value = product ? toInputNumber(product.return_cost_per_return) : "";
   setVat(product?.vat_rate ?? "20");
   state.submitted = false;
   state.touched.clear();
@@ -929,6 +954,12 @@ function wire() {
     if (await confirmDiscard()) startCreate();
   });
   $("product-placeholder-cta").addEventListener("click", () => startCreate());
+  initProductImport({
+    onImported: () => {
+      notifyChanged();
+      loadProducts();
+    },
+  });
   $("product-cancel").addEventListener("click", cancelEdit);
   $("product-delete").addEventListener("click", deleteProduct);
   $("product-search").addEventListener("input", renderList);

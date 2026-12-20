@@ -10,6 +10,7 @@ from app.api.deps import (
     quota_snapshot,
     sync_quota_period,
 )
+from app.api.routes.products import product_cost_options
 from app.core.database import get_db
 from app.models.analysis import AnalysisReport
 from app.models.competitor import CompetitorProduct, ReviewBatch
@@ -91,6 +92,7 @@ def to_product_input(product: Product) -> ProductInput:
         commission_rate=product.commission_rate,
         shipping_cost=product.shipping_cost,
         packaging_cost=product.packaging_cost,
+        **product_cost_options(product),
     )
 
 

@@ -28,6 +28,10 @@ const FIELD_LABELS = {
   commission_rate: "Komisyon oranı",
   shipping_cost: "Kargo gideri",
   packaging_cost: "Paketleme gideri",
+  campaign_discount_percent: "Kampanya indirimi",
+  ad_cost_per_unit: "Reklam gideri",
+  return_rate_percent: "İade oranı",
+  return_cost_per_return: "İade başına gider",
   competitor_name: "Rakip ürün adı",
   competitor_price: "Rakip fiyatı",
   reviews: "Müşteri yorumları",
@@ -204,11 +208,21 @@ async function parseBody(response, responseType) {
  *          responseType?: "json" | "blob", signal?: AbortSignal}} [options]
  */
 export async function request(path, options = {}) {
-  const { method = "GET", body, auth = true, timeoutMs = DEFAULT_TIMEOUT_MS, responseType = "json", signal } = options;
+  const {
+    method = "GET",
+    body,
+    rawBody,
+    contentType = "application/octet-stream",
+    auth = true,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    responseType = "json",
+    signal,
+  } = options;
   if (!path.startsWith("/api/")) throw new ApiError("Geçersiz istek adresi.");
 
   const headers = { Accept: responseType === "blob" ? "*/*" : "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (rawBody !== undefined) headers["Content-Type"] = contentType;
+  else if (body !== undefined) headers["Content-Type"] = "application/json";
   if (auth) {
     const token = getToken();
     if (!token) {
@@ -228,7 +242,7 @@ export async function request(path, options = {}) {
     response = await fetch(path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
       credentials: "same-origin",
     });

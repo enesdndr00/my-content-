@@ -1,9 +1,13 @@
 """Kâr motoru. Yapay zekâ çağırmaz.
 
 Satış fiyatı ve alış maliyeti KDV dahildir; ürün KDV oranı ikisine uygulanır.
-Kargo ve paketleme hizmet faturasıdır, KDV'si %20'dir. Komisyon oranı KDV hariç
-tutardır; fatura KDV'si ayrıca gösterilir, indirilecek KDV'ye girer ve net kâra
-ikinci kez yüklenmez.
+Kargo, paketleme, reklam ve iade giderleri hizmet faturasıdır, KDV'si %20'dir ve
+KDV dahil girilir. Komisyon oranı KDV hariç tutardır; fatura KDV'si ayrıca gösterilir,
+indirilecek KDV'ye girer ve net kâra ikinci kez yüklenmez.
+
+Kampanya indirimi liste fiyatından düşer: komisyon ve KDV müşterinin ödediği
+(indirimli) tutar üzerinden hesaplanır. Taban fiyat ve hedef fiyatlar da aynı
+kampanya ve giderlerle çözülür; böylece uygulanan fiyat her zaman zarar etmez.
 """
 
 from dataclasses import dataclass
@@ -67,6 +71,11 @@ class UnitEconomics:
     net_margin_percent: Decimal
     profit_status: ProfitStatus
     profit_status_label: str
+    # Müşterinin ödediği tutar (kampanya sonrası). Komisyon ve KDV bunun üzerinden hesaplanır.
+    paid_price: Decimal
+    campaign_discount_percent: Decimal
+    ad_cost: Decimal
+    return_cost: Decimal
 
 
 @dataclass(frozen=True)
@@ -90,10 +99,24 @@ class _Costs:
     commission_rate: Decimal
     shipping_cost: Decimal
     packaging_cost: Decimal
+    campaign_discount: Decimal = Decimal("0")
+    ad_cost: Decimal = Decimal("0")
+    return_cost: Decimal = Decimal("0")
 
     @property
     def total(self) -> Decimal:
-        return self.purchase_cost + self.shipping_cost + self.packaging_cost
+        return (
+            self.purchase_cost
+            + self.shipping_cost
+            + self.packaging_cost
+            + self.ad_cost
+            + self.return_cost
+        )
+
+    @property
+    def keep(self) -> Decimal:
+        """Kampanya sonrası ödenen tutarın liste fiyatına oranı (1 = indirim yok)."""
+        return _ONE - self.campaign_discount / _HUNDRED
 
 
 def _q(amount: Decimal) -> Decimal:
@@ -133,14 +156,31 @@ def _costs(
     commission_rate: Decimal,
     shipping_cost: Decimal,
     packaging_cost: Decimal,
+    *,
+    campaign_discount_percent: Decimal = Decimal("0"),
+    ad_cost: Decimal = Decimal("0"),
+    return_cost: Decimal = Decimal("0"),
 ) -> _Costs:
+    discount = _rate(campaign_discount_percent, "Kampanya indirimi")
+    if discount >= _HUNDRED:
+        raise ValueError("Kampanya indirimi %100'den küçük olmalıdır.")
     return _Costs(
         purchase_cost=_money(purchase_cost, "Alış maliyeti"),
         vat_rate=_rate(vat_rate, "KDV oranı"),
         commission_rate=_rate(commission_rate, "Komisyon oranı"),
         shipping_cost=_money(shipping_cost, "Kargo maliyeti"),
         packaging_cost=_money(packaging_cost, "Paketleme maliyeti"),
+        campaign_discount=discount,
+        ad_cost=_money(ad_cost, "Reklam gideri"),
+        return_cost=_money(return_cost, "Beklenen iade gideri"),
     )
+
+
+def expected_return_cost(return_rate_percent: Decimal, cost_per_return: Decimal) -> Decimal:
+    """Adet başına beklenen iade gideri: iade oranı × iade başına gider."""
+    rate = _rate(return_rate_percent, "İade oranı")
+    cost = _money(cost_per_return, "İade başına gider")
+    return _q(cost * rate / _HUNDRED)
 
 
 def _included_vat(amount: Decimal, vat_rate: Decimal) -> Decimal:
@@ -163,15 +203,18 @@ def _vat_share(vat_rate: Decimal) -> Decimal:
 
 
 def _profit_line(costs: _Costs) -> tuple[Decimal, Decimal]:
-    """Satış fiyatının kâra katkısı ve KDV hariç sabit gider yükü."""
+    """Liste fiyatı P için net kâr = slope × P − fixed.
+
+    Ödenen tutar P × keep olduğundan kampanya eğimi keep ile çarpılır.
+    """
     product_share = _vat_share(costs.vat_rate)
     service_share = _vat_share(SERVICE_VAT_RATE)
     commission_ratio = costs.commission_rate / _HUNDRED
-    slope = _ONE - commission_ratio - product_share
+    slope = costs.keep * (_ONE - commission_ratio - product_share)
     fixed = (
         costs.purchase_cost * (_ONE - product_share)
-        + costs.shipping_cost * (_ONE - service_share)
-        + costs.packaging_cost * (_ONE - service_share)
+        + (costs.shipping_cost + costs.packaging_cost + costs.ad_cost + costs.return_cost)
+        * (_ONE - service_share)
     )
     return slope, fixed
 
@@ -191,30 +234,49 @@ def calculate_unit_economics(
     commission_rate: Decimal,
     shipping_cost: Decimal = Decimal("0"),
     packaging_cost: Decimal = Decimal("0"),
+    *,
+    campaign_discount_percent: Decimal = Decimal("0"),
+    ad_cost: Decimal = Decimal("0"),
+    return_cost: Decimal = Decimal("0"),
 ) -> UnitEconomics:
     price = _money(sale_price, "Satış fiyatı")
     if price <= 0:
         raise ValueError("Satış fiyatı 0'dan büyük olmalıdır.")
-    costs = _costs(purchase_cost, vat_rate, commission_rate, shipping_cost, packaging_cost)
+    costs = _costs(
+        purchase_cost,
+        vat_rate,
+        commission_rate,
+        shipping_cost,
+        packaging_cost,
+        campaign_discount_percent=campaign_discount_percent,
+        ad_cost=ad_cost,
+        return_cost=return_cost,
+    )
+    paid = _q(price * costs.keep)
+    if paid <= 0:
+        raise ValueError("Kampanya indirimi sonrası satış fiyatı 0,00 TL olamaz. İndirim oranını düşürün.")
 
-    commission_amount = _commission(price, costs.commission_rate)
+    commission_amount = _commission(paid, costs.commission_rate)
     commission_vat = _q(commission_amount * SERVICE_VAT_RATE / _HUNDRED)
     commission_total = _q(commission_amount + commission_vat)
-    sales_vat = _included_vat(price, costs.vat_rate)
+    sales_vat = _included_vat(paid, costs.vat_rate)
     purchase_vat = _included_vat(costs.purchase_cost, costs.vat_rate)
     shipping_vat = _included_vat(costs.shipping_cost, SERVICE_VAT_RATE)
     packaging_vat = _included_vat(costs.packaging_cost, SERVICE_VAT_RATE)
-    input_vat = _q(purchase_vat + shipping_vat + packaging_vat + commission_vat)
+    service_vat = _included_vat(costs.ad_cost + costs.return_cost, SERVICE_VAT_RATE)
+    input_vat = _q(purchase_vat + shipping_vat + packaging_vat + commission_vat + service_vat)
     net_vat = _q(sales_vat - input_vat)
     net_profit = _q(
-        price
+        paid
         - costs.purchase_cost
         - commission_total
         - net_vat
         - costs.shipping_cost
         - costs.packaging_cost
+        - costs.ad_cost
+        - costs.return_cost
     )
-    net_margin_percent = _q(net_profit * _HUNDRED / price)
+    net_margin_percent = _q(net_profit * _HUNDRED / paid)
     status = classify_profit(net_profit, net_margin_percent)
     return UnitEconomics(
         sale_price=price,
@@ -234,18 +296,29 @@ def calculate_unit_economics(
         net_margin_percent=net_margin_percent,
         profit_status=status,
         profit_status_label=_STATUS_LABELS[status],
+        paid_price=paid,
+        campaign_discount_percent=costs.campaign_discount,
+        ad_cost=costs.ad_cost,
+        return_cost=costs.return_cost,
     )
 
 
-def _meets(price: Decimal, target_margin: Decimal, costs: _Costs) -> bool:
-    eco = calculate_unit_economics(
+def _economics(price: Decimal, costs: _Costs) -> UnitEconomics:
+    return calculate_unit_economics(
         price,
         costs.purchase_cost,
         costs.vat_rate,
         costs.commission_rate,
         costs.shipping_cost,
         costs.packaging_cost,
+        campaign_discount_percent=costs.campaign_discount,
+        ad_cost=costs.ad_cost,
+        return_cost=costs.return_cost,
     )
+
+
+def _meets(price: Decimal, target_margin: Decimal, costs: _Costs) -> bool:
+    eco = _economics(price, costs)
     if target_margin == 0:
         return eco.net_profit >= 0
     return eco.net_margin_percent >= target_margin
@@ -254,7 +327,7 @@ def _meets(price: Decimal, target_margin: Decimal, costs: _Costs) -> bool:
 def _lowest_price(
     exact: Decimal, denominator: Decimal, target_margin: Decimal, costs: _Costs
 ) -> Decimal | None:
-    """Kendisi ve üzerindeki her kuruşta hedefi sağlayan en düşük fiyat.
+    """Kendisi ve üzerindeki her kuruşta hedefi sağlayan en düşük liste fiyatı.
 
     Kuruş yuvarlaması net kârı fiyatla tekdüze artırmaz; eşiğin hemen üstünde hedefi
     kaçıran tekil fiyatlar olabilir. Bu yüzden kesin güvenli bir fiyattan aşağı inilir
@@ -280,10 +353,12 @@ def _lowest_price(
 def _target_price(costs: _Costs, target_margin: Decimal) -> MarginTarget:
     slope, fixed = _profit_line(costs)
     margin_ratio = target_margin / _HUNDRED
-    denominator = slope - margin_ratio
+    # Marj ödenen tutar üzerinden ölçülür: kâr = m × keep × P.
+    margin_term = margin_ratio * costs.keep
+    denominator = slope - margin_term
 
     if costs.total == 0:
-        if slope < margin_ratio:
+        if slope < margin_term:
             return MarginTarget(target_margin, None, _NOTE_IMPOSSIBLE)
         if target_margin == 0 and slope == 0:
             return MarginTarget(target_margin, Decimal("0.00"), _NOTE_ALWAYS_ZERO)
@@ -364,9 +439,21 @@ def calculate_target_price(
     packaging_cost: Decimal = Decimal("0"),
     *,
     target_margin: Decimal,
+    campaign_discount_percent: Decimal = Decimal("0"),
+    ad_cost: Decimal = Decimal("0"),
+    return_cost: Decimal = Decimal("0"),
 ) -> MarginTarget:
-    """Net kâr marjı `target_margin` yüzdesine ulaşan en düşük satış fiyatı."""
-    costs = _costs(purchase_cost, vat_rate, commission_rate, shipping_cost, packaging_cost)
+    """Net kâr marjı `target_margin` yüzdesine ulaşan en düşük liste fiyatı."""
+    costs = _costs(
+        purchase_cost,
+        vat_rate,
+        commission_rate,
+        shipping_cost,
+        packaging_cost,
+        campaign_discount_percent=campaign_discount_percent,
+        ad_cost=ad_cost,
+        return_cost=return_cost,
+    )
     return _target_price(costs, _rate(target_margin, "Hedef kâr oranı"))
 
 
@@ -376,8 +463,21 @@ def calculate_breakeven_price(
     commission_rate: Decimal,
     shipping_cost: Decimal = Decimal("0"),
     packaging_cost: Decimal = Decimal("0"),
+    *,
+    campaign_discount_percent: Decimal = Decimal("0"),
+    ad_cost: Decimal = Decimal("0"),
+    return_cost: Decimal = Decimal("0"),
 ) -> BreakEvenPlan:
-    costs = _costs(purchase_cost, vat_rate, commission_rate, shipping_cost, packaging_cost)
+    costs = _costs(
+        purchase_cost,
+        vat_rate,
+        commission_rate,
+        shipping_cost,
+        packaging_cost,
+        campaign_discount_percent=campaign_discount_percent,
+        ad_cost=ad_cost,
+        return_cost=return_cost,
+    )
     return BreakEvenPlan(
         floor=_target_price(costs, Decimal("0.00")),
         margin_15=_target_price(costs, TARGET_MARGIN_15),

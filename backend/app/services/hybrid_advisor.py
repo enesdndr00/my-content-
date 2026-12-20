@@ -116,6 +116,16 @@ class ProductInput:
     commission_rate: Decimal
     shipping_cost: Decimal = Decimal("0")
     packaging_cost: Decimal = Decimal("0")
+    campaign_discount_percent: Decimal = Decimal("0")
+    ad_cost: Decimal = Decimal("0")
+    return_cost: Decimal = Decimal("0")
+
+    def cost_options(self) -> dict[str, Decimal]:
+        return {
+            "campaign_discount_percent": self.campaign_discount_percent,
+            "ad_cost": self.ad_cost,
+            "return_cost": self.return_cost,
+        }
 
 
 @dataclass(frozen=True)
@@ -168,9 +178,10 @@ def build_financial_summary(product: ProductInput) -> FinancialSummary:
         product.shipping_cost,
         product.packaging_cost,
     )
-    eco = calculate_unit_economics(product.current_price, *costs)
-    plan = calculate_breakeven_price(*costs)
-    safe = calculate_target_price(*costs, target_margin=CRITICAL_MARGIN_LIMIT)
+    options = product.cost_options()
+    eco = calculate_unit_economics(product.current_price, *costs, **options)
+    plan = calculate_breakeven_price(*costs, **options)
+    safe = calculate_target_price(*costs, target_margin=CRITICAL_MARGIN_LIMIT, **options)
 
     floor = plan.floor.sale_price
     min_note: str | None = None
@@ -289,6 +300,7 @@ def allowed_strategies(financial: FinancialSummary) -> list[StrategyType]:
 
 def analysis_input_hash(product: ProductInput, competitors: list[CompetitorInput]) -> str:
     """Ürün maliyetleri, rakipler ve yorum setleri aynıysa aynı SHA-256 değeri."""
+    extra_costs = {key: str(value) for key, value in product.cost_options().items() if value}
     payload = {
         "v": PROMPT_VERSION,
         "m": GEMINI_MODEL,
@@ -304,6 +316,7 @@ def analysis_input_hash(product: ProductInput, competitors: list[CompetitorInput
             "commission": str(product.commission_rate),
             "shipping": str(product.shipping_cost),
             "packaging": str(product.packaging_cost),
+            **extra_costs,
         },
         "c": sorted(
             [_fold(item.name) or "", str(item.price), item.review_hash or ""]
@@ -473,6 +486,7 @@ def _price_check(product: ProductInput, price: Decimal) -> PriceCheck:
         product.commission_rate,
         product.shipping_cost,
         product.packaging_cost,
+        **product.cost_options(),
     )
     return PriceCheck(
         sale_price=eco.sale_price,

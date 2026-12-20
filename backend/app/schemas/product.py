@@ -94,7 +94,47 @@ def _marketplace(value: object) -> Marketplace:
     raise ValueError("Pazaryeri yalnızca Trendyol veya Hepsiburada olabilir.")
 
 
-class ProductCreate(BaseModel):
+class _OptionalCostFields(BaseModel):
+    """Kampanya, reklam ve iade kalemleri. Boş bırakılırsa etkisizdir; oluşturma ve güncelleme ortaktır."""
+
+    campaign_discount_percent: Decimal | None = None
+    ad_cost_per_unit: Decimal | None = None
+    return_rate_percent: Decimal | None = None
+    return_cost_per_return: Decimal | None = None
+
+    @field_validator("campaign_discount_percent", mode="before")
+    @classmethod
+    def campaign_ok(cls, value: object) -> Decimal | None:
+        if value is None:
+            return None
+        amount = _rate(value, "Kampanya indirimi")
+        if amount >= 100:
+            raise ValueError("Kampanya indirimi %100'den küçük olmalıdır.")
+        return amount
+
+    @field_validator("ad_cost_per_unit", mode="before")
+    @classmethod
+    def ad_ok(cls, value: object) -> Decimal | None:
+        if value is None:
+            return None
+        return _money(value, "Reklam gideri")
+
+    @field_validator("return_rate_percent", mode="before")
+    @classmethod
+    def return_rate_ok(cls, value: object) -> Decimal | None:
+        if value is None:
+            return None
+        return _rate(value, "İade oranı")
+
+    @field_validator("return_cost_per_return", mode="before")
+    @classmethod
+    def return_cost_ok(cls, value: object) -> Decimal | None:
+        if value is None:
+            return None
+        return _money(value, "İade başına gider")
+
+
+class ProductCreate(_OptionalCostFields):
     model_config = ConfigDict(extra="forbid")
 
     name: str
@@ -161,7 +201,7 @@ class ProductCreate(BaseModel):
         return _rate(value, "Komisyon oranı")
 
 
-class ProductUpdate(BaseModel):
+class ProductUpdate(_OptionalCostFields):
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = None
@@ -268,7 +308,26 @@ class ProductResponse(BaseModel):
     commission_rate: Decimal = Field(max_digits=5, decimal_places=2)
     shipping_cost: Decimal = Field(max_digits=12, decimal_places=2)
     packaging_cost: Decimal = Field(max_digits=12, decimal_places=2)
+    campaign_discount_percent: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
+    ad_cost_per_unit: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
+    return_rate_percent: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
+    return_cost_per_return: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
     created_at: datetime
     # Satış fiyatı 0 ise kâr hesaplanamaz.
     finance: ProductFinanceSnapshot | None = None
     competitor_count: int = 0
+
+
+class ProductImportIssue(BaseModel):
+    """İçe aktarmada atlanan veya hatalı bulunan tek bir satır."""
+
+    line: int
+    name: str | None = None
+    message: str
+
+
+class ProductImportResponse(BaseModel):
+    total_rows: int
+    created: int
+    skipped: list[ProductImportIssue]
+    errors: list[ProductImportIssue]

@@ -8,6 +8,7 @@ from app.services.finance_engine import (
     calculate_breakeven_price,
     calculate_target_price,
     calculate_unit_economics,
+    expected_return_cost,
 )
 
 router = APIRouter()
@@ -20,6 +21,11 @@ def simulate_finance(
 ) -> FinanceSimulateResponse:
     """Anlık fiyat senaryosu. Kayıt açmaz, analiz hakkını düşürmez."""
     try:
+        options = {
+            "campaign_discount_percent": body.campaign_discount_percent,
+            "ad_cost": body.ad_cost_per_unit,
+            "return_cost": expected_return_cost(body.return_rate_percent, body.return_cost_per_return),
+        }
         eco = calculate_unit_economics(
             body.sale_price,
             body.purchase_cost,
@@ -27,6 +33,7 @@ def simulate_finance(
             body.commission_rate,
             body.shipping_cost,
             body.packaging_cost,
+            **options,
         )
         plan = calculate_breakeven_price(
             body.purchase_cost,
@@ -34,6 +41,7 @@ def simulate_finance(
             body.commission_rate,
             body.shipping_cost,
             body.packaging_cost,
+            **options,
         )
         critical = calculate_target_price(
             body.purchase_cost,
@@ -42,6 +50,7 @@ def simulate_finance(
             body.shipping_cost,
             body.packaging_cost,
             target_margin=CRITICAL_MARGIN_LIMIT,
+            **options,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -60,6 +69,10 @@ def simulate_finance(
         net_vat=eco.net_vat,
         shipping_cost=eco.shipping_cost,
         packaging_cost=eco.packaging_cost,
+        paid_price=eco.paid_price,
+        campaign_discount_percent=eco.campaign_discount_percent,
+        ad_cost=eco.ad_cost,
+        return_cost=eco.return_cost,
         net_profit=eco.net_profit,
         net_margin_percent=eco.net_margin_percent,
         profit_status=eco.profit_status,

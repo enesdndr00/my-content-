@@ -193,6 +193,15 @@ function breakdown(result) {
   const vatNegative = Number(result.net_vat) < 0;
   return el("dl", { class: "mt-5 divide-y divide-slate-100 text-sm" }, [
     line("Satış fiyatı", result.sale_price, { sign: "" }),
+    ...(Number(result.campaign_discount_percent) > 0
+      ? [
+          line(
+            `Kampanya indirimi (%${Number(result.campaign_discount_percent).toLocaleString("tr-TR", { maximumFractionDigits: 2 })})`,
+            Number(result.sale_price) - Number(result.paid_price),
+            { hint: `Müşteri ${formatMoney(result.paid_price)} öder` },
+          ),
+        ]
+      : []),
     line("Alış maliyeti", result.purchase_cost),
     line("Pazaryeri komisyonu", result.commission_total, {
       hint: `${formatMoney(result.commission_amount)} + ${formatMoney(result.commission_vat)} fatura KDV'si`,
@@ -204,6 +213,10 @@ function breakdown(result) {
         }),
     line("Kargo gideri", result.shipping_cost),
     line("Paketleme gideri", result.packaging_cost),
+    ...(Number(result.ad_cost) > 0 ? [line("Reklam gideri", result.ad_cost)] : []),
+    ...(Number(result.return_cost) > 0
+      ? [line("Beklenen iade gideri", result.return_cost, { hint: "İade oranına göre adet başına" })]
+      : []),
     line("Net kâr", result.net_profit, {
       sign: "=",
       strong: true,

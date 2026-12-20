@@ -17,6 +17,33 @@ class FinanceSimulateRequest(BaseModel):
     commission_rate: Decimal
     shipping_cost: Decimal = Decimal("0.00")
     packaging_cost: Decimal = Decimal("0.00")
+    campaign_discount_percent: Decimal = Decimal("0.00")
+    ad_cost_per_unit: Decimal = Decimal("0.00")
+    return_rate_percent: Decimal = Decimal("0.00")
+    return_cost_per_return: Decimal = Decimal("0.00")
+
+    @field_validator("campaign_discount_percent", mode="before")
+    @classmethod
+    def campaign_ok(cls, value: object) -> Decimal:
+        amount = _rate(value, "Kampanya indirimi")
+        if amount >= 100:
+            raise ValueError("Kampanya indirimi %100'den küçük olmalıdır.")
+        return amount
+
+    @field_validator("ad_cost_per_unit", mode="before")
+    @classmethod
+    def ad_ok(cls, value: object) -> Decimal:
+        return _money(value, "Reklam gideri")
+
+    @field_validator("return_rate_percent", mode="before")
+    @classmethod
+    def return_rate_ok(cls, value: object) -> Decimal:
+        return _rate(value, "İade oranı")
+
+    @field_validator("return_cost_per_return", mode="before")
+    @classmethod
+    def return_cost_ok(cls, value: object) -> Decimal:
+        return _money(value, "İade başına gider")
 
     @field_validator("sale_price", mode="before")
     @classmethod
@@ -68,6 +95,10 @@ class FinanceSimulateResponse(BaseModel):
     net_vat: Decimal = Field(max_digits=12, decimal_places=2)
     shipping_cost: Decimal = Field(max_digits=12, decimal_places=2)
     packaging_cost: Decimal = Field(max_digits=12, decimal_places=2)
+    paid_price: Decimal = Field(max_digits=12, decimal_places=2)
+    campaign_discount_percent: Decimal = Field(max_digits=5, decimal_places=2)
+    ad_cost: Decimal = Field(max_digits=12, decimal_places=2)
+    return_cost: Decimal = Field(max_digits=12, decimal_places=2)
     net_profit: Decimal = Field(max_digits=14, decimal_places=2)
     net_margin_percent: Decimal = Field(max_digits=18, decimal_places=2)
     profit_status: ProfitStatus

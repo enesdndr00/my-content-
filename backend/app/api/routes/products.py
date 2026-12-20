@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -13,20 +13,40 @@ from app.models.user import User
 from app.schemas.product import (
     ProductCreate,
     ProductFinanceSnapshot,
+    ProductImportResponse,
     ProductResponse,
     ProductUpdate,
 )
-from app.services.finance_engine import calculate_breakeven_price, calculate_unit_economics
+from app.services.product_import import ImportRejected
+from app.services.product_import import import_products_csv as import_products_service
+from app.services.finance_engine import (
+    calculate_breakeven_price,
+    calculate_unit_economics,
+    expected_return_cost,
+)
 
 router = APIRouter()
 
 _NOT_FOUND = "Ürün bulunamadı."
 _DUPLICATE_SKU = "Bu pazaryerinde aynı stok koduna sahip bir ürününüz zaten kayıtlı."
 _EMPTY_UPDATE = "Güncellenecek en az bir alan göndermelisiniz."
-_NULLABLE_FIELDS = frozenset({"sku", "category"})
+_NULLABLE_FIELDS = frozenset(
+    {
+        "sku",
+        "category",
+        "campaign_discount_percent",
+        "ad_cost_per_unit",
+        "return_rate_percent",
+        "return_cost_per_return",
+    }
+)
 _FIELD_LABELS = {
     "name": "Ürün adı",
     "marketplace": "Pazaryeri",
+    "campaign_discount_percent": "Kampanya indirimi",
+    "ad_cost_per_unit": "Reklam gideri",
+    "return_rate_percent": "İade oranı",
+    "return_cost_per_return": "İade başına gider",
     "purchase_cost": "Alış maliyeti",
     "current_price": "Satış fiyatı",
     "vat_rate": "KDV oranı",
@@ -55,11 +75,24 @@ def _commit_product(db: Session, product: Product) -> Product:
     return product
 
 
+def product_cost_options(product: Product) -> dict[str, Decimal]:
+    """Ürünün kampanya, reklam ve beklenen iade giderleri; boş alanlar sıfır sayılır."""
+    return {
+        "campaign_discount_percent": product.campaign_discount_percent or Decimal("0"),
+        "ad_cost": product.ad_cost_per_unit or Decimal("0"),
+        "return_cost": expected_return_cost(
+            product.return_rate_percent or Decimal("0"),
+            product.return_cost_per_return or Decimal("0"),
+        ),
+    }
+
+
 def _finance_snapshot(product: Product) -> ProductFinanceSnapshot | None:
     if product.current_price is None or product.current_price <= 0:
         return None
     shipping = product.shipping_cost or Decimal("0")
     packaging = product.packaging_cost or Decimal("0")
+    options = product_cost_options(product)
     try:
         eco = calculate_unit_economics(
             product.current_price,
@@ -68,9 +101,15 @@ def _finance_snapshot(product: Product) -> ProductFinanceSnapshot | None:
             product.commission_rate,
             shipping,
             packaging,
+            **options,
         )
         plan = calculate_breakeven_price(
-            product.purchase_cost, product.vat_rate, product.commission_rate, shipping, packaging
+            product.purchase_cost,
+            product.vat_rate,
+            product.commission_rate,
+            shipping,
+            packaging,
+            **options,
         )
     except ValueError:
         return None
@@ -118,6 +157,20 @@ def create_product(
     product = Product(user_id=current_user.id, **body.model_dump())
     db.add(product)
     return _to_response(_commit_product(db, product), 0)
+
+
+@router.post("/import", response_model=ProductImportResponse)
+async def import_products_csv(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ProductImportResponse:
+    """CSV dosyasını gövde olarak alır; geçerli satırları kaydeder, hatalıları raporlar."""
+    raw = await request.body()
+    try:
+        return import_products_service(db, current_user.id, raw)
+    except ImportRejected as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 @router.get("", response_model=list[ProductResponse])

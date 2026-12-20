@@ -16,7 +16,7 @@
 ## 🧭 4 Temel Mimari İlke
 1. **Hibrit Hesaplama Kuralı (Sıfır Halüsinasyon):** Kâr marjı, KDV, pazaryeri komisyonu, kargo baremi, taban fiyat ve %10 altı kritik kâr uyarıları deterministik saf Python fonksiyonlarıyla hesaplanır.
 2. **Yapılandırılmış ve Token-Tasarruflu AI:** Yorumlar önce Python filtresinden geçirilir; ardından `gemini-2.5-flash` ile anlamsal eşleştirme, ABSA şikâyet analizi ve aksiyon odaklı ticari ipuçları Pydantic JSON şemasıyla üretilir.
-3. **Token-Dostu Modüler İzolasyon:** Proje 15 bağımsız faza (`docs/faz-1.md` – `docs/faz-15.md`) bölünmüştür. Fazlar arası bağlam `docs/PROGRESS.md` ile taşınır.
+3. **Token-Dostu Modüler İzolasyon:** Proje 16 bağımsız faza (`docs/faz-1.md` – `docs/faz-16.md`) bölünmüştür. Fazlar arası bağlam `docs/PROGRESS.md` ile taşınır.
 4. **Güvenlik ve B2B Veri İzolasyonu:** Tüm API anahtarları `.env` üzerinden yönetilir; her KOBİ yalnızca kendi verilerine erişebilir.
 
 ## 📋 Genel İlerleme Listesi
@@ -35,3 +35,4 @@
 - [x] **Faz 13:** Frontend — ABSA Şikâyet Grafikleri, AI Ticari İpucu Kartları ve Demo Veri Butonu
 - [x] **Faz 14:** Uçtan Uca Entegrasyon Testleri, Pytest Birim Testleri ve Hata Yakalama
 - [x] **Faz 15:** PostgreSQL 16 hattı, Render Blueprint (`render.yaml`) ve final dokümantasyon. Canlı adres, blueprint Render panosunda uygulandığında oluşur.
+- [x] **Faz 16:** Kampanya indirimi, iade oranı ve reklam giderinin kâr hesabına eklenmesi + toplu Excel/CSV ürün içe aktarma
