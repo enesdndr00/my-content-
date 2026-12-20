@@ -208,7 +208,7 @@ def test_request_uses_structured_output():
     client = FakeClient(_response())
     result = gm.match_competitor("Termos 750ml", "Termos 750 ml Paslanmaz", client=client)
     call = client.models.calls[0]
-    assert call["model"] == "gemini-2.5-flash"
+    assert call["model"] == "gemini-3.5-flash-lite"
     assert call["config"].response_mime_type == "application/json"
     assert call["config"].response_schema is CompetitorMatchResult
     assert call["config"].temperature == 0
@@ -363,7 +363,7 @@ def test_real_sdk_roundtrip(monkeypatch):
     result = gm.match_competitor("Termos 750ml", "Termos 750 ml", client=_real_client())
     assert isinstance(result, CompetitorMatchResult)
     assert result.similarity_score == 88
-    assert "gemini-2.5-flash:generateContent" in fake.sent["url"]
+    assert "gemini-3.5-flash-lite:generateContent" in fake.sent["url"]
     generation = fake.sent["data"]["generationConfig"]
     assert generation["responseMimeType"] == "application/json"
     assert generation["responseSchema"]["required"] == [

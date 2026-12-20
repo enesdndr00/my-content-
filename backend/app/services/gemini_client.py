@@ -21,7 +21,7 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 REQUEST_TIMEOUT_MS = 30_000
 MAX_ATTEMPTS = 2
 RETRY_DELAY_SECONDS = 0.8

@@ -21,7 +21,7 @@ from google.genai import types
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.product import Marketplace
-from app.services.gemini_client import GeminiServiceError, GeminiTask, get_client
+from app.services.gemini_client import GEMINI_MODEL, GeminiServiceError, GeminiTask, get_client
 from app.services.gemini_matcher import match_competitor, similarity_ratio
 
 _HTTP_TIMEOUT_S = 10
@@ -353,7 +353,7 @@ def _discover_via_web_search(
     )
     try:
         response = active_client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=GEMINI_MODEL,
             contents=prompt,
             config=config,
         )

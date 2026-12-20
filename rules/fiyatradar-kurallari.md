@@ -3,7 +3,7 @@
 ## 1. Mimari, Token Disiplini ve Durum Hafızası
 - Tek seferde yalnızca aktif olan `docs/faz-X.md` dosyasındaki görevleri uygula; sonraki fazların kodunu önceden yazma.
 - **Durum Hafızası (`docs/PROGRESS.md`):** Her fazı tamamladığında `docs/PROGRESS.md` dosyasına o fazda oluşturulan dosya yollarını, tablo/sınıf adlarını ve kritik fonksiyon imzalarını en fazla 5 satırla özetle. Yeni faza başlarken yalnızca `docs/PROGRESS.md` ve ilgili `docs/faz-X.md` dosyasını oku.
-- Teknoloji sürümlerine sadık kal: Python 3.14.0, FastAPI 0.115.6, Pydantic 2.10.3, SQLAlchemy 2.0.36, google-genai 1.5.0 (`gemini-2.5-flash`), Tailwind CSS v3.4.16.
+- Teknoloji sürümlerine sadık kal: Python 3.14.0, FastAPI 0.115.6, Pydantic 2.10.3, SQLAlchemy 2.0.36, google-genai 1.5.0 (`gemini-3.5-flash-lite`), Tailwind CSS v3.4.16.
 - **Hibrit Hesaplama Kuralı:** Kâr marjı, KDV, komisyon, kargo baremi, başabaş (taban) fiyat ve kritik kâr marjı uyarıları ASLA Gemini API'ye yaptırılmaz. Tüm matematik `app/services/finance_engine.py` içindeki saf Python fonksiyonlarıyla deterministik olarak hesaplanır.
 
 ## 2. Güvenlik Kuralları (Security)

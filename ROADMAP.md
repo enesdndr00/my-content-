@@ -9,13 +9,13 @@
 ## 🛠️ Teknoloji Yığını ve Sabit Sürümler
 - **Backend & Sunucu:** Python `3.14.10`, FastAPI `0.115.6`, Uvicorn `0.34.0`, Pydantic `2.12.0`, SQLAlchemy `2.0.36`
 - **Veritabanı:** SQLite (yerel) / PostgreSQL `16` (canlı — Render; 16.4 bu ana sürümün yamasıdır, blueprint yama numarası kabul etmez)
-- **Yapay Zekâ Motoru:** Google Gemini API (`google-genai 1.5.0`, Model: `gemini-2.5-flash` — Structured JSON Output)
+- **Yapay Zekâ Motoru:** Google Gemini API (`google-genai 1.5.0`, Model: `gemini-3.5-flash-lite` — Structured JSON Output)
 - **Frontend:** HTML5, Vanilla JS (`ES2023`), Tailwind CSS `v3.4.16`
 - **Versiyon Kontrol & Deploy:** Git / GitHub, Render Cloud
 
 ## 🧭 4 Temel Mimari İlke
 1. **Hibrit Hesaplama Kuralı (Sıfır Halüsinasyon):** Kâr marjı, KDV, pazaryeri komisyonu, kargo baremi, taban fiyat ve %10 altı kritik kâr uyarıları deterministik saf Python fonksiyonlarıyla hesaplanır.
-2. **Yapılandırılmış ve Token-Tasarruflu AI:** Yorumlar önce Python filtresinden geçirilir; ardından `gemini-2.5-flash` ile anlamsal eşleştirme, ABSA şikâyet analizi ve aksiyon odaklı ticari ipuçları Pydantic JSON şemasıyla üretilir.
+2. **Yapılandırılmış ve Token-Tasarruflu AI:** Yorumlar önce Python filtresinden geçirilir; ardından `gemini-3.5-flash-lite` ile anlamsal eşleştirme, ABSA şikâyet analizi ve aksiyon odaklı ticari ipuçları Pydantic JSON şemasıyla üretilir.
 3. **Token-Dostu Modüler İzolasyon:** Proje 16 bağımsız faza (`docs/faz-1.md` – `docs/faz-16.md`) bölünmüştür. Fazlar arası bağlam `docs/PROGRESS.md` ile taşınır.
 4. **Güvenlik ve B2B Veri İzolasyonu:** Tüm API anahtarları `.env` üzerinden yönetilir; her KOBİ yalnızca kendi verilerine erişebilir.
 

@@ -262,7 +262,7 @@ def test_prompt_sends_only_filtered_reviews_with_rules():
     assert config.response_schema is ABSAModelResponse
     assert config.temperature == 0
     assert config.http_options.timeout == ga.ABSA_TIMEOUT_MS
-    assert client.models.calls[0]["model"] == "gemini-2.5-flash"
+    assert client.models.calls[0]["model"] == "gemini-3.5-flash-lite"
 
 
 def test_prompt_injection_stays_inside_data_block():
@@ -425,7 +425,7 @@ def test_real_sdk_roundtrip(monkeypatch):
     result = ga.analyze_reviews(REVIEWS, client=client)
 
     assert result.aspects[0].top_complaints == ["Kutu ezik"]
-    assert "gemini-2.5-flash:generateContent" in sent["url"]
+    assert "gemini-3.5-flash-lite:generateContent" in sent["url"]
     assert sent["timeout"] == ga.ABSA_TIMEOUT_MS / 1000
     assert sent["headers"]["x-goog-api-key"] == "test-anahtar"
     schema = sent["data"]["generationConfig"]["responseSchema"]

@@ -3,7 +3,7 @@
 ## Proje Künyesi
 - **Projenin Adı:** FiyatRadar AI
 - **Projenin Konusu ve Amacı:** E-ticaret satıcıları için benzer rakip ürünleri yapay zekâ ile otomatik bulan, pazaryeri komisyonu ve kargo baremine göre net kâr koruma eşiği hesaplayan ve Gemini ile fiyat kırmadan satış artıran stratejiler üreten B2B SaaS platformudur.
-- **Kullanılan Temel Teknolojiler:** HTML5, Tailwind CSS v3.4.16, Vanilla JS (ES2023), Python 3.14.10, FastAPI 0.115.6, SQLite (yerel) / PostgreSQL 16 (canlı, Render), Google Gemini (`gemini-2.5-flash`)
+- **Kullanılan Temel Teknolojiler:** HTML5, Tailwind CSS v3.4.16, Vanilla JS (ES2023), Python 3.14.10, FastAPI 0.115.6, SQLite (yerel) / PostgreSQL 16 (canlı, Render), Google Gemini (`gemini-3.5-flash-lite`)
 - **Öğrencinin Adı Soyadı:** Enes Dündar
 - **Öğrenci Numarası / Program:** 26019921016 / Yapay Zekâ Operatörlüğü
 - **Dersin Adı ve Kodu:** Güncel Yapay Zeka Uygulamaları
